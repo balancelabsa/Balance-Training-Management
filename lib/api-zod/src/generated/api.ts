@@ -1064,6 +1064,537 @@ export const UpdateUserResponse = zod.object({
   createdAt: zod.coerce.date(),
 });
 
+export const ListTrainingVideosQueryParams = zod.object({
+  status: zod.coerce.string().optional(),
+  departmentId: zod.coerce.number().optional(),
+});
+
+export const ListTrainingVideosResponseItem = zod.object({
+  id: zod.number(),
+  titleEn: zod.string(),
+  titleAr: zod.string(),
+  description: zod.string().nullish(),
+  googleDriveUrl: zod.string(),
+  embedUrl: zod.string().nullish(),
+  driveFileId: zod.string().nullish(),
+  departmentId: zod.number().nullish(),
+  departmentName: zod.string().nullish(),
+  jobTitleIds: zod.array(zod.number()).optional(),
+  isMandatory: zod.boolean(),
+  durationMinutes: zod.number(),
+  startDate: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  status: zod.string(),
+  attachments: zod
+    .array(
+      zod.object({
+        name: zod.string(),
+        url: zod.string(),
+      }),
+    )
+    .optional(),
+  planId: zod.number().nullish(),
+  planName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedCount: zod.number().nullish(),
+  createdBy: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const ListTrainingVideosResponse = zod.array(
+  ListTrainingVideosResponseItem,
+);
+
+export const CreateTrainingVideoBody = zod.object({
+  titleEn: zod.string(),
+  titleAr: zod.string(),
+  description: zod.string().nullish(),
+  googleDriveUrl: zod.string(),
+  departmentId: zod.number().nullish(),
+  jobTitleIds: zod.array(zod.number()).optional(),
+  isMandatory: zod.boolean().nullish(),
+  durationMinutes: zod.number().nullish(),
+  startDate: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  status: zod.string().nullish(),
+  planId: zod.number().nullish(),
+  attachments: zod
+    .array(
+      zod.object({
+        name: zod.string(),
+        url: zod.string(),
+      }),
+    )
+    .optional(),
+});
+
+export const GetTrainingVideoParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetTrainingVideoResponse = zod.object({
+  video: zod.object({
+    id: zod.number(),
+    titleEn: zod.string(),
+    titleAr: zod.string(),
+    description: zod.string().nullish(),
+    googleDriveUrl: zod.string(),
+    embedUrl: zod.string().nullish(),
+    driveFileId: zod.string().nullish(),
+    departmentId: zod.number().nullish(),
+    departmentName: zod.string().nullish(),
+    jobTitleIds: zod.array(zod.number()).optional(),
+    isMandatory: zod.boolean(),
+    durationMinutes: zod.number(),
+    startDate: zod.coerce.date(),
+    dueDate: zod.coerce.date(),
+    status: zod.string(),
+    attachments: zod
+      .array(
+        zod.object({
+          name: zod.string(),
+          url: zod.string(),
+        }),
+      )
+      .optional(),
+    planId: zod.number().nullish(),
+    planName: zod.string().nullish(),
+    examId: zod.number().nullish(),
+    examTitle: zod.string().nullish(),
+    assignedCount: zod.number().nullish(),
+    createdBy: zod.number().nullish(),
+    createdAt: zod.coerce.date(),
+  }),
+  assignments: zod.array(
+    zod.object({
+      id: zod.number(),
+      videoId: zod.number(),
+      videoTitleEn: zod.string().nullish(),
+      videoTitleAr: zod.string().nullish(),
+      videoEmbedUrl: zod.string().nullish(),
+      googleDriveUrl: zod.string().nullish(),
+      employeeId: zod.number(),
+      employeeName: zod.string(),
+      employeeNumber: zod.string().nullish(),
+      departmentName: zod.string().nullish(),
+      branchName: zod.string().nullish(),
+      managerName: zod.string().nullish(),
+      examId: zod.number().nullish(),
+      examTitle: zod.string().nullish(),
+      assignedAt: zod.coerce.date(),
+      dueDate: zod.coerce.date(),
+      viewStatus: zod.string(),
+      openCount: zod.number(),
+      firstOpenedAt: zod.coerce.date().nullish(),
+      lastOpenedAt: zod.coerce.date().nullish(),
+      examStatus: zod.string(),
+      attemptsUsed: zod.number(),
+      maxAttempts: zod.number(),
+      lastScore: zod.number().nullish(),
+      finalStatus: zod.string(),
+      completedAt: zod.coerce.date().nullish(),
+      daysOverdue: zod.number().nullish(),
+    }),
+  ),
+});
+
+export const UpdateTrainingVideoParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateTrainingVideoBody = zod.object({
+  titleEn: zod.string().nullish(),
+  titleAr: zod.string().nullish(),
+  description: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  departmentId: zod.number().nullish(),
+  jobTitleIds: zod.array(zod.number()).optional(),
+  isMandatory: zod.boolean().nullish(),
+  durationMinutes: zod.number().nullish(),
+  startDate: zod.coerce.date().nullish(),
+  dueDate: zod.coerce.date().nullish(),
+  status: zod.string().nullish(),
+  planId: zod.number().nullish(),
+});
+
+export const UpdateTrainingVideoResponse = zod.object({
+  id: zod.number(),
+  titleEn: zod.string(),
+  titleAr: zod.string(),
+  description: zod.string().nullish(),
+  googleDriveUrl: zod.string(),
+  embedUrl: zod.string().nullish(),
+  driveFileId: zod.string().nullish(),
+  departmentId: zod.number().nullish(),
+  departmentName: zod.string().nullish(),
+  jobTitleIds: zod.array(zod.number()).optional(),
+  isMandatory: zod.boolean(),
+  durationMinutes: zod.number(),
+  startDate: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  status: zod.string(),
+  attachments: zod
+    .array(
+      zod.object({
+        name: zod.string(),
+        url: zod.string(),
+      }),
+    )
+    .optional(),
+  planId: zod.number().nullish(),
+  planName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedCount: zod.number().nullish(),
+  createdBy: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+export const DeleteTrainingVideoParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AssignTrainingVideoParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AssignTrainingVideoBody = zod.object({
+  employeeIds: zod.array(zod.number()),
+  examId: zod.number().nullish(),
+  dueDate: zod.coerce.date().nullish(),
+  maxAttempts: zod.number().nullish(),
+});
+
+export const AssignTrainingVideoResponseItem = zod.object({
+  id: zod.number(),
+  videoId: zod.number(),
+  videoTitleEn: zod.string().nullish(),
+  videoTitleAr: zod.string().nullish(),
+  videoEmbedUrl: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNumber: zod.string().nullish(),
+  departmentName: zod.string().nullish(),
+  branchName: zod.string().nullish(),
+  managerName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedAt: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  viewStatus: zod.string(),
+  openCount: zod.number(),
+  firstOpenedAt: zod.coerce.date().nullish(),
+  lastOpenedAt: zod.coerce.date().nullish(),
+  examStatus: zod.string(),
+  attemptsUsed: zod.number(),
+  maxAttempts: zod.number(),
+  lastScore: zod.number().nullish(),
+  finalStatus: zod.string(),
+  completedAt: zod.coerce.date().nullish(),
+  daysOverdue: zod.number().nullish(),
+});
+export const AssignTrainingVideoResponse = zod.array(
+  AssignTrainingVideoResponseItem,
+);
+
+export const GetVideoDashboardStatsResponse = zod.object({
+  publishedVideos: zod.number(),
+  assigned: zod.number(),
+  notStarted: zod.number(),
+  openedNoExam: zod.number(),
+  examsRemaining: zod.number(),
+  overdue: zod.number(),
+  passRate: zod.number(),
+  failRate: zod.number(),
+  topDelayedDepartment: zod.string().nullish(),
+  mostIgnoredVideo: zod.string().nullish(),
+});
+
+export const ListVideoComplianceQueryParams = zod.object({
+  departmentId: zod.coerce.number().optional(),
+  branchId: zod.coerce.number().optional(),
+  employeeId: zod.coerce.number().optional(),
+  videoId: zod.coerce.number().optional(),
+  status: zod.coerce.string().optional(),
+  filter: zod.coerce.string().optional(),
+});
+
+export const ListVideoComplianceResponseItem = zod.object({
+  id: zod.number(),
+  videoId: zod.number(),
+  videoTitleEn: zod.string().nullish(),
+  videoTitleAr: zod.string().nullish(),
+  videoEmbedUrl: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNumber: zod.string().nullish(),
+  departmentName: zod.string().nullish(),
+  branchName: zod.string().nullish(),
+  managerName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedAt: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  viewStatus: zod.string(),
+  openCount: zod.number(),
+  firstOpenedAt: zod.coerce.date().nullish(),
+  lastOpenedAt: zod.coerce.date().nullish(),
+  examStatus: zod.string(),
+  attemptsUsed: zod.number(),
+  maxAttempts: zod.number(),
+  lastScore: zod.number().nullish(),
+  finalStatus: zod.string(),
+  completedAt: zod.coerce.date().nullish(),
+  daysOverdue: zod.number().nullish(),
+});
+export const ListVideoComplianceResponse = zod.array(
+  ListVideoComplianceResponseItem,
+);
+
+export const ListMyVideoAssignmentsResponseItem = zod.object({
+  id: zod.number(),
+  videoId: zod.number(),
+  videoTitleEn: zod.string().nullish(),
+  videoTitleAr: zod.string().nullish(),
+  videoEmbedUrl: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNumber: zod.string().nullish(),
+  departmentName: zod.string().nullish(),
+  branchName: zod.string().nullish(),
+  managerName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedAt: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  viewStatus: zod.string(),
+  openCount: zod.number(),
+  firstOpenedAt: zod.coerce.date().nullish(),
+  lastOpenedAt: zod.coerce.date().nullish(),
+  examStatus: zod.string(),
+  attemptsUsed: zod.number(),
+  maxAttempts: zod.number(),
+  lastScore: zod.number().nullish(),
+  finalStatus: zod.string(),
+  completedAt: zod.coerce.date().nullish(),
+  daysOverdue: zod.number().nullish(),
+});
+export const ListMyVideoAssignmentsResponse = zod.array(
+  ListMyVideoAssignmentsResponseItem,
+);
+
+export const OpenVideoAssignmentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const OpenVideoAssignmentResponse = zod.object({
+  id: zod.number(),
+  videoId: zod.number(),
+  videoTitleEn: zod.string().nullish(),
+  videoTitleAr: zod.string().nullish(),
+  videoEmbedUrl: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNumber: zod.string().nullish(),
+  departmentName: zod.string().nullish(),
+  branchName: zod.string().nullish(),
+  managerName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedAt: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  viewStatus: zod.string(),
+  openCount: zod.number(),
+  firstOpenedAt: zod.coerce.date().nullish(),
+  lastOpenedAt: zod.coerce.date().nullish(),
+  examStatus: zod.string(),
+  attemptsUsed: zod.number(),
+  maxAttempts: zod.number(),
+  lastScore: zod.number().nullish(),
+  finalStatus: zod.string(),
+  completedAt: zod.coerce.date().nullish(),
+  daysOverdue: zod.number().nullish(),
+});
+
+export const StartVideoAssignmentExamParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const StartVideoAssignmentExamResponse = zod.object({
+  exam: zod.object({
+    id: zod.number(),
+    title: zod.string(),
+    planId: zod.number(),
+    planName: zod.string().optional(),
+    durationMinutes: zod.number(),
+    passingScore: zod.number(),
+    attemptsAllowed: zod.number(),
+    createdAt: zod.coerce.date(),
+  }),
+  questions: zod.array(
+    zod.object({
+      id: zod.number(),
+      text: zod.string(),
+      kind: zod.string(),
+      options: zod.array(zod.string()),
+      correctIndex: zod.number().nullish(),
+    }),
+  ),
+});
+
+export const SubmitVideoAssignmentExamParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SubmitVideoAssignmentExamBody = zod.object({
+  answers: zod.array(
+    zod.object({
+      questionId: zod.number(),
+      selectedIndex: zod.number(),
+    }),
+  ),
+});
+
+export const SubmitVideoAssignmentExamResponse = zod.object({
+  id: zod.number(),
+  videoId: zod.number(),
+  videoTitleEn: zod.string().nullish(),
+  videoTitleAr: zod.string().nullish(),
+  videoEmbedUrl: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNumber: zod.string().nullish(),
+  departmentName: zod.string().nullish(),
+  branchName: zod.string().nullish(),
+  managerName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedAt: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  viewStatus: zod.string(),
+  openCount: zod.number(),
+  firstOpenedAt: zod.coerce.date().nullish(),
+  lastOpenedAt: zod.coerce.date().nullish(),
+  examStatus: zod.string(),
+  attemptsUsed: zod.number(),
+  maxAttempts: zod.number(),
+  lastScore: zod.number().nullish(),
+  finalStatus: zod.string(),
+  completedAt: zod.coerce.date().nullish(),
+  daysOverdue: zod.number().nullish(),
+});
+
+export const RemindVideoAssignmentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const RemindVideoAssignmentResponse = zod.object({
+  id: zod.number(),
+  videoId: zod.number(),
+  videoTitleEn: zod.string().nullish(),
+  videoTitleAr: zod.string().nullish(),
+  videoEmbedUrl: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNumber: zod.string().nullish(),
+  departmentName: zod.string().nullish(),
+  branchName: zod.string().nullish(),
+  managerName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedAt: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  viewStatus: zod.string(),
+  openCount: zod.number(),
+  firstOpenedAt: zod.coerce.date().nullish(),
+  lastOpenedAt: zod.coerce.date().nullish(),
+  examStatus: zod.string(),
+  attemptsUsed: zod.number(),
+  maxAttempts: zod.number(),
+  lastScore: zod.number().nullish(),
+  finalStatus: zod.string(),
+  completedAt: zod.coerce.date().nullish(),
+  daysOverdue: zod.number().nullish(),
+});
+
+export const ExtendVideoAssignmentDueParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ExtendVideoAssignmentDueBody = zod.object({
+  dueDate: zod.coerce.date(),
+});
+
+export const ExtendVideoAssignmentDueResponse = zod.object({
+  id: zod.number(),
+  videoId: zod.number(),
+  videoTitleEn: zod.string().nullish(),
+  videoTitleAr: zod.string().nullish(),
+  videoEmbedUrl: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNumber: zod.string().nullish(),
+  departmentName: zod.string().nullish(),
+  branchName: zod.string().nullish(),
+  managerName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedAt: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  viewStatus: zod.string(),
+  openCount: zod.number(),
+  firstOpenedAt: zod.coerce.date().nullish(),
+  lastOpenedAt: zod.coerce.date().nullish(),
+  examStatus: zod.string(),
+  attemptsUsed: zod.number(),
+  maxAttempts: zod.number(),
+  lastScore: zod.number().nullish(),
+  finalStatus: zod.string(),
+  completedAt: zod.coerce.date().nullish(),
+  daysOverdue: zod.number().nullish(),
+});
+
+export const ReassignVideoAssignmentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ReassignVideoAssignmentResponse = zod.object({
+  id: zod.number(),
+  videoId: zod.number(),
+  videoTitleEn: zod.string().nullish(),
+  videoTitleAr: zod.string().nullish(),
+  videoEmbedUrl: zod.string().nullish(),
+  googleDriveUrl: zod.string().nullish(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNumber: zod.string().nullish(),
+  departmentName: zod.string().nullish(),
+  branchName: zod.string().nullish(),
+  managerName: zod.string().nullish(),
+  examId: zod.number().nullish(),
+  examTitle: zod.string().nullish(),
+  assignedAt: zod.coerce.date(),
+  dueDate: zod.coerce.date(),
+  viewStatus: zod.string(),
+  openCount: zod.number(),
+  firstOpenedAt: zod.coerce.date().nullish(),
+  lastOpenedAt: zod.coerce.date().nullish(),
+  examStatus: zod.string(),
+  attemptsUsed: zod.number(),
+  maxAttempts: zod.number(),
+  lastScore: zod.number().nullish(),
+  finalStatus: zod.string(),
+  completedAt: zod.coerce.date().nullish(),
+  daysOverdue: zod.number().nullish(),
+});
+
 export const ReportTrainingByEmployeeResponseItem = zod.object({
   employeeId: zod.number(),
   employeeName: zod.string(),

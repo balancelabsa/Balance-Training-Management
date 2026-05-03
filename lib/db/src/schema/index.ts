@@ -103,10 +103,50 @@ export const attendanceTable = pgTable("attendance", {
   present: boolean("present").notNull().default(false),
 });
 
+export const trainingVideosTable = pgTable("training_videos", {
+  id: serial("id").primaryKey(),
+  titleEn: text("title_en").notNull(),
+  titleAr: text("title_ar").notNull(),
+  description: text("description"),
+  googleDriveUrl: text("google_drive_url").notNull(),
+  driveFileId: text("drive_file_id"),
+  departmentId: integer("department_id"),
+  jobTitleIds: jsonb("job_title_ids").$type<number[]>().notNull().default([]),
+  isMandatory: boolean("is_mandatory").notNull().default(true),
+  durationMinutes: integer("duration_minutes").notNull().default(15),
+  startDate: date("start_date").notNull(),
+  dueDate: date("due_date").notNull(),
+  status: text("status").notNull().default("Draft"),
+  attachments: jsonb("attachments").$type<Array<{ name: string; url: string }>>().notNull().default([]),
+  planId: integer("plan_id"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const videoAssignmentsTable = pgTable("video_assignments", {
+  id: serial("id").primaryKey(),
+  videoId: integer("video_id").notNull(),
+  employeeId: integer("employee_id").notNull(),
+  examId: integer("exam_id"),
+  assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+  dueDate: date("due_date").notNull(),
+  viewStatus: text("view_status").notNull().default("NotStarted"),
+  openCount: integer("open_count").notNull().default(0),
+  firstOpenedAt: timestamp("first_opened_at", { withTimezone: true }),
+  lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+  examStatus: text("exam_status").notNull().default("NotAttempted"),
+  attemptsUsed: integer("attempts_used").notNull().default(0),
+  maxAttempts: integer("max_attempts").notNull().default(3),
+  lastScore: numeric("last_score"),
+  finalStatus: text("final_status").notNull().default("Pending"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+});
+
 export const examsTable = pgTable("exams", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   planId: integer("plan_id").notNull(),
+  videoId: integer("video_id"),
   durationMinutes: integer("duration_minutes").notNull().default(30),
   passingScore: numeric("passing_score").notNull().default("70"),
   attemptsAllowed: integer("attempts_allowed").notNull().default(3),

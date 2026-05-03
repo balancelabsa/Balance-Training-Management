@@ -13,7 +13,10 @@ import {
   BarChart, 
   Settings,
   LogOut,
-  Bell
+  Bell,
+  Video,
+  PlayCircle,
+  ClipboardCheck
 } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,6 +29,9 @@ const navItems = [
   { href: "/training-plans", icon: BookOpen, labelKey: "nav.trainingPlans" },
   { href: "/training-sessions", icon: CalendarDays, labelKey: "nav.trainingSessions" },
   { href: "/exams", icon: FileText, labelKey: "nav.exams" },
+  { href: "/video-library", icon: Video, labelKey: "nav.videoLibrary" },
+  { href: "/my-videos", icon: PlayCircle, labelKey: "nav.myVideos" },
+  { href: "/video-compliance", icon: ClipboardCheck, labelKey: "nav.videoCompliance" },
   { href: "/competencies", icon: ShieldCheck, labelKey: "nav.competencies" },
   { href: "/certificates", icon: Award, labelKey: "nav.certificates" },
   { href: "/audit", icon: History, labelKey: "nav.audit" },

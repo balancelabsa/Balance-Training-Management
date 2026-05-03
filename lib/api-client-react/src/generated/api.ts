@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AssignTrainingVideoBody,
   AuditLog,
   AuthUser,
   Branch,
@@ -31,6 +32,7 @@ import type {
   CreateJobTitleBody,
   CreateTrainingPlanBody,
   CreateTrainingSessionBody,
+  CreateTrainingVideoBody,
   CreateUserBody,
   DashboardStats,
   Department,
@@ -41,6 +43,7 @@ import type {
   Exam,
   ExamAttempt,
   ExamDetail,
+  ExtendDueDateBody,
   HealthStatus,
   IssueCertificateBody,
   JobTitle,
@@ -51,20 +54,29 @@ import type {
   ListExamAttemptsParams,
   ListTrainingPlansParams,
   ListTrainingSessionsParams,
+  ListTrainingVideosParams,
+  ListVideoComplianceParams,
   LoginBody,
   Notification,
   RecordAttendanceBody,
   ReportExpiringCompetenciesParams,
   Settings,
   SubmitExamBody,
+  SubmitVideoExamBody,
   TrainingPlan,
   TrainingSession,
   TrainingSessionDetail,
+  TrainingVideo,
+  TrainingVideoDetail,
   UpdateCompetencyBody,
   UpdateEmployeeBody,
   UpdateSettingsBody,
+  UpdateTrainingVideoBody,
   UpdateUserBody,
   User,
+  VideoAssignment,
+  VideoComplianceRow,
+  VideoDashboardStats,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -4323,6 +4335,1205 @@ export const useUpdateUser = <
   TContext
 > => {
   return useMutation(getUpdateUserMutationOptions(options));
+};
+
+export const getListTrainingVideosUrl = (params?: ListTrainingVideosParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/training-videos?${stringifiedParams}`
+    : `/api/training-videos`;
+};
+
+export const listTrainingVideos = async (
+  params?: ListTrainingVideosParams,
+  options?: RequestInit,
+): Promise<TrainingVideo[]> => {
+  return customFetch<TrainingVideo[]>(getListTrainingVideosUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTrainingVideosQueryKey = (
+  params?: ListTrainingVideosParams,
+) => {
+  return [`/api/training-videos`, ...(params ? [params] : [])] as const;
+};
+
+export const getListTrainingVideosQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTrainingVideos>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListTrainingVideosParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listTrainingVideos>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListTrainingVideosQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTrainingVideos>>
+  > = ({ signal }) => listTrainingVideos(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTrainingVideos>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListTrainingVideosQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTrainingVideos>>
+>;
+export type ListTrainingVideosQueryError = ErrorType<unknown>;
+
+export function useListTrainingVideos<
+  TData = Awaited<ReturnType<typeof listTrainingVideos>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListTrainingVideosParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listTrainingVideos>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListTrainingVideosQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateTrainingVideoUrl = () => {
+  return `/api/training-videos`;
+};
+
+export const createTrainingVideo = async (
+  createTrainingVideoBody: CreateTrainingVideoBody,
+  options?: RequestInit,
+): Promise<TrainingVideo> => {
+  return customFetch<TrainingVideo>(getCreateTrainingVideoUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createTrainingVideoBody),
+  });
+};
+
+export const getCreateTrainingVideoMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTrainingVideo>>,
+    TError,
+    { data: BodyType<CreateTrainingVideoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTrainingVideo>>,
+  TError,
+  { data: BodyType<CreateTrainingVideoBody> },
+  TContext
+> => {
+  const mutationKey = ["createTrainingVideo"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTrainingVideo>>,
+    { data: BodyType<CreateTrainingVideoBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTrainingVideo(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTrainingVideoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTrainingVideo>>
+>;
+export type CreateTrainingVideoMutationBody = BodyType<CreateTrainingVideoBody>;
+export type CreateTrainingVideoMutationError = ErrorType<unknown>;
+
+export const useCreateTrainingVideo = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTrainingVideo>>,
+    TError,
+    { data: BodyType<CreateTrainingVideoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createTrainingVideo>>,
+  TError,
+  { data: BodyType<CreateTrainingVideoBody> },
+  TContext
+> => {
+  return useMutation(getCreateTrainingVideoMutationOptions(options));
+};
+
+export const getGetTrainingVideoUrl = (id: number) => {
+  return `/api/training-videos/${id}`;
+};
+
+export const getTrainingVideo = async (
+  id: number,
+  options?: RequestInit,
+): Promise<TrainingVideoDetail> => {
+  return customFetch<TrainingVideoDetail>(getGetTrainingVideoUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTrainingVideoQueryKey = (id: number) => {
+  return [`/api/training-videos/${id}`] as const;
+};
+
+export const getGetTrainingVideoQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTrainingVideo>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTrainingVideo>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTrainingVideoQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTrainingVideo>>
+  > = ({ signal }) => getTrainingVideo(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTrainingVideo>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTrainingVideoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTrainingVideo>>
+>;
+export type GetTrainingVideoQueryError = ErrorType<unknown>;
+
+export function useGetTrainingVideo<
+  TData = Awaited<ReturnType<typeof getTrainingVideo>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTrainingVideo>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTrainingVideoQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getUpdateTrainingVideoUrl = (id: number) => {
+  return `/api/training-videos/${id}`;
+};
+
+export const updateTrainingVideo = async (
+  id: number,
+  updateTrainingVideoBody: UpdateTrainingVideoBody,
+  options?: RequestInit,
+): Promise<TrainingVideo> => {
+  return customFetch<TrainingVideo>(getUpdateTrainingVideoUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateTrainingVideoBody),
+  });
+};
+
+export const getUpdateTrainingVideoMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTrainingVideo>>,
+    TError,
+    { id: number; data: BodyType<UpdateTrainingVideoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTrainingVideo>>,
+  TError,
+  { id: number; data: BodyType<UpdateTrainingVideoBody> },
+  TContext
+> => {
+  const mutationKey = ["updateTrainingVideo"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTrainingVideo>>,
+    { id: number; data: BodyType<UpdateTrainingVideoBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateTrainingVideo(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTrainingVideoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTrainingVideo>>
+>;
+export type UpdateTrainingVideoMutationBody = BodyType<UpdateTrainingVideoBody>;
+export type UpdateTrainingVideoMutationError = ErrorType<unknown>;
+
+export const useUpdateTrainingVideo = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTrainingVideo>>,
+    TError,
+    { id: number; data: BodyType<UpdateTrainingVideoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateTrainingVideo>>,
+  TError,
+  { id: number; data: BodyType<UpdateTrainingVideoBody> },
+  TContext
+> => {
+  return useMutation(getUpdateTrainingVideoMutationOptions(options));
+};
+
+export const getDeleteTrainingVideoUrl = (id: number) => {
+  return `/api/training-videos/${id}`;
+};
+
+export const deleteTrainingVideo = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteTrainingVideoUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteTrainingVideoMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTrainingVideo>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteTrainingVideo>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteTrainingVideo"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteTrainingVideo>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteTrainingVideo(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteTrainingVideoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteTrainingVideo>>
+>;
+
+export type DeleteTrainingVideoMutationError = ErrorType<unknown>;
+
+export const useDeleteTrainingVideo = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTrainingVideo>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteTrainingVideo>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteTrainingVideoMutationOptions(options));
+};
+
+export const getAssignTrainingVideoUrl = (id: number) => {
+  return `/api/training-videos/${id}/assign`;
+};
+
+export const assignTrainingVideo = async (
+  id: number,
+  assignTrainingVideoBody: AssignTrainingVideoBody,
+  options?: RequestInit,
+): Promise<VideoAssignment[]> => {
+  return customFetch<VideoAssignment[]>(getAssignTrainingVideoUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(assignTrainingVideoBody),
+  });
+};
+
+export const getAssignTrainingVideoMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof assignTrainingVideo>>,
+    TError,
+    { id: number; data: BodyType<AssignTrainingVideoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof assignTrainingVideo>>,
+  TError,
+  { id: number; data: BodyType<AssignTrainingVideoBody> },
+  TContext
+> => {
+  const mutationKey = ["assignTrainingVideo"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof assignTrainingVideo>>,
+    { id: number; data: BodyType<AssignTrainingVideoBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return assignTrainingVideo(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AssignTrainingVideoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof assignTrainingVideo>>
+>;
+export type AssignTrainingVideoMutationBody = BodyType<AssignTrainingVideoBody>;
+export type AssignTrainingVideoMutationError = ErrorType<unknown>;
+
+export const useAssignTrainingVideo = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof assignTrainingVideo>>,
+    TError,
+    { id: number; data: BodyType<AssignTrainingVideoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof assignTrainingVideo>>,
+  TError,
+  { id: number; data: BodyType<AssignTrainingVideoBody> },
+  TContext
+> => {
+  return useMutation(getAssignTrainingVideoMutationOptions(options));
+};
+
+export const getGetVideoDashboardStatsUrl = () => {
+  return `/api/training-videos/dashboard-stats`;
+};
+
+export const getVideoDashboardStats = async (
+  options?: RequestInit,
+): Promise<VideoDashboardStats> => {
+  return customFetch<VideoDashboardStats>(getGetVideoDashboardStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetVideoDashboardStatsQueryKey = () => {
+  return [`/api/training-videos/dashboard-stats`] as const;
+};
+
+export const getGetVideoDashboardStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getVideoDashboardStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getVideoDashboardStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetVideoDashboardStatsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getVideoDashboardStats>>
+  > = ({ signal }) => getVideoDashboardStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getVideoDashboardStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetVideoDashboardStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getVideoDashboardStats>>
+>;
+export type GetVideoDashboardStatsQueryError = ErrorType<unknown>;
+
+export function useGetVideoDashboardStats<
+  TData = Awaited<ReturnType<typeof getVideoDashboardStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getVideoDashboardStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetVideoDashboardStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListVideoComplianceUrl = (
+  params?: ListVideoComplianceParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/training-videos/compliance?${stringifiedParams}`
+    : `/api/training-videos/compliance`;
+};
+
+export const listVideoCompliance = async (
+  params?: ListVideoComplianceParams,
+  options?: RequestInit,
+): Promise<VideoComplianceRow[]> => {
+  return customFetch<VideoComplianceRow[]>(getListVideoComplianceUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListVideoComplianceQueryKey = (
+  params?: ListVideoComplianceParams,
+) => {
+  return [
+    `/api/training-videos/compliance`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListVideoComplianceQueryOptions = <
+  TData = Awaited<ReturnType<typeof listVideoCompliance>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListVideoComplianceParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVideoCompliance>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListVideoComplianceQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listVideoCompliance>>
+  > = ({ signal }) =>
+    listVideoCompliance(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listVideoCompliance>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListVideoComplianceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listVideoCompliance>>
+>;
+export type ListVideoComplianceQueryError = ErrorType<unknown>;
+
+export function useListVideoCompliance<
+  TData = Awaited<ReturnType<typeof listVideoCompliance>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListVideoComplianceParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVideoCompliance>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListVideoComplianceQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListMyVideoAssignmentsUrl = () => {
+  return `/api/video-assignments/me`;
+};
+
+export const listMyVideoAssignments = async (
+  options?: RequestInit,
+): Promise<VideoAssignment[]> => {
+  return customFetch<VideoAssignment[]>(getListMyVideoAssignmentsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyVideoAssignmentsQueryKey = () => {
+  return [`/api/video-assignments/me`] as const;
+};
+
+export const getListMyVideoAssignmentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyVideoAssignments>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyVideoAssignments>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListMyVideoAssignmentsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listMyVideoAssignments>>
+  > = ({ signal }) => listMyVideoAssignments({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMyVideoAssignments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListMyVideoAssignmentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyVideoAssignments>>
+>;
+export type ListMyVideoAssignmentsQueryError = ErrorType<unknown>;
+
+export function useListMyVideoAssignments<
+  TData = Awaited<ReturnType<typeof listMyVideoAssignments>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyVideoAssignments>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListMyVideoAssignmentsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getOpenVideoAssignmentUrl = (id: number) => {
+  return `/api/video-assignments/${id}/open`;
+};
+
+export const openVideoAssignment = async (
+  id: number,
+  options?: RequestInit,
+): Promise<VideoAssignment> => {
+  return customFetch<VideoAssignment>(getOpenVideoAssignmentUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getOpenVideoAssignmentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof openVideoAssignment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof openVideoAssignment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["openVideoAssignment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof openVideoAssignment>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return openVideoAssignment(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OpenVideoAssignmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof openVideoAssignment>>
+>;
+
+export type OpenVideoAssignmentMutationError = ErrorType<unknown>;
+
+export const useOpenVideoAssignment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof openVideoAssignment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof openVideoAssignment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getOpenVideoAssignmentMutationOptions(options));
+};
+
+export const getStartVideoAssignmentExamUrl = (id: number) => {
+  return `/api/video-assignments/${id}/start-exam`;
+};
+
+export const startVideoAssignmentExam = async (
+  id: number,
+  options?: RequestInit,
+): Promise<ExamDetail> => {
+  return customFetch<ExamDetail>(getStartVideoAssignmentExamUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getStartVideoAssignmentExamMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startVideoAssignmentExam>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startVideoAssignmentExam>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["startVideoAssignmentExam"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startVideoAssignmentExam>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return startVideoAssignmentExam(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartVideoAssignmentExamMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startVideoAssignmentExam>>
+>;
+
+export type StartVideoAssignmentExamMutationError = ErrorType<void>;
+
+export const useStartVideoAssignmentExam = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startVideoAssignmentExam>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof startVideoAssignmentExam>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getStartVideoAssignmentExamMutationOptions(options));
+};
+
+export const getSubmitVideoAssignmentExamUrl = (id: number) => {
+  return `/api/video-assignments/${id}/submit-exam`;
+};
+
+export const submitVideoAssignmentExam = async (
+  id: number,
+  submitVideoExamBody: SubmitVideoExamBody,
+  options?: RequestInit,
+): Promise<VideoAssignment> => {
+  return customFetch<VideoAssignment>(getSubmitVideoAssignmentExamUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(submitVideoExamBody),
+  });
+};
+
+export const getSubmitVideoAssignmentExamMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitVideoAssignmentExam>>,
+    TError,
+    { id: number; data: BodyType<SubmitVideoExamBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitVideoAssignmentExam>>,
+  TError,
+  { id: number; data: BodyType<SubmitVideoExamBody> },
+  TContext
+> => {
+  const mutationKey = ["submitVideoAssignmentExam"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitVideoAssignmentExam>>,
+    { id: number; data: BodyType<SubmitVideoExamBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return submitVideoAssignmentExam(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitVideoAssignmentExamMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitVideoAssignmentExam>>
+>;
+export type SubmitVideoAssignmentExamMutationBody =
+  BodyType<SubmitVideoExamBody>;
+export type SubmitVideoAssignmentExamMutationError = ErrorType<unknown>;
+
+export const useSubmitVideoAssignmentExam = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitVideoAssignmentExam>>,
+    TError,
+    { id: number; data: BodyType<SubmitVideoExamBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof submitVideoAssignmentExam>>,
+  TError,
+  { id: number; data: BodyType<SubmitVideoExamBody> },
+  TContext
+> => {
+  return useMutation(getSubmitVideoAssignmentExamMutationOptions(options));
+};
+
+export const getRemindVideoAssignmentUrl = (id: number) => {
+  return `/api/video-assignments/${id}/remind`;
+};
+
+export const remindVideoAssignment = async (
+  id: number,
+  options?: RequestInit,
+): Promise<VideoAssignment> => {
+  return customFetch<VideoAssignment>(getRemindVideoAssignmentUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRemindVideoAssignmentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof remindVideoAssignment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof remindVideoAssignment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["remindVideoAssignment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof remindVideoAssignment>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return remindVideoAssignment(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemindVideoAssignmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof remindVideoAssignment>>
+>;
+
+export type RemindVideoAssignmentMutationError = ErrorType<unknown>;
+
+export const useRemindVideoAssignment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof remindVideoAssignment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof remindVideoAssignment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getRemindVideoAssignmentMutationOptions(options));
+};
+
+export const getExtendVideoAssignmentDueUrl = (id: number) => {
+  return `/api/video-assignments/${id}/extend-due`;
+};
+
+export const extendVideoAssignmentDue = async (
+  id: number,
+  extendDueDateBody: ExtendDueDateBody,
+  options?: RequestInit,
+): Promise<VideoAssignment> => {
+  return customFetch<VideoAssignment>(getExtendVideoAssignmentDueUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(extendDueDateBody),
+  });
+};
+
+export const getExtendVideoAssignmentDueMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof extendVideoAssignmentDue>>,
+    TError,
+    { id: number; data: BodyType<ExtendDueDateBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof extendVideoAssignmentDue>>,
+  TError,
+  { id: number; data: BodyType<ExtendDueDateBody> },
+  TContext
+> => {
+  const mutationKey = ["extendVideoAssignmentDue"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof extendVideoAssignmentDue>>,
+    { id: number; data: BodyType<ExtendDueDateBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return extendVideoAssignmentDue(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ExtendVideoAssignmentDueMutationResult = NonNullable<
+  Awaited<ReturnType<typeof extendVideoAssignmentDue>>
+>;
+export type ExtendVideoAssignmentDueMutationBody = BodyType<ExtendDueDateBody>;
+export type ExtendVideoAssignmentDueMutationError = ErrorType<unknown>;
+
+export const useExtendVideoAssignmentDue = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof extendVideoAssignmentDue>>,
+    TError,
+    { id: number; data: BodyType<ExtendDueDateBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof extendVideoAssignmentDue>>,
+  TError,
+  { id: number; data: BodyType<ExtendDueDateBody> },
+  TContext
+> => {
+  return useMutation(getExtendVideoAssignmentDueMutationOptions(options));
+};
+
+export const getReassignVideoAssignmentUrl = (id: number) => {
+  return `/api/video-assignments/${id}/reassign`;
+};
+
+export const reassignVideoAssignment = async (
+  id: number,
+  options?: RequestInit,
+): Promise<VideoAssignment> => {
+  return customFetch<VideoAssignment>(getReassignVideoAssignmentUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getReassignVideoAssignmentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reassignVideoAssignment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reassignVideoAssignment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["reassignVideoAssignment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reassignVideoAssignment>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return reassignVideoAssignment(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReassignVideoAssignmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reassignVideoAssignment>>
+>;
+
+export type ReassignVideoAssignmentMutationError = ErrorType<unknown>;
+
+export const useReassignVideoAssignment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reassignVideoAssignment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reassignVideoAssignment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getReassignVideoAssignmentMutationOptions(options));
 };
 
 export const getReportTrainingByEmployeeUrl = () => {

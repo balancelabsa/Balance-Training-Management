@@ -16,6 +16,7 @@ import auditRouter from "./audit";
 import settingsRouter from "./settings";
 import usersRouter from "./users";
 import reportsRouter from "./reports";
+import videosRouter from "./videos";
 import { attachUser, requireAuth } from "../middlewares/auth";
 
 const router: IRouter = Router();
@@ -44,5 +45,6 @@ router.use(auditRouter);
 router.use(settingsRouter);
 router.use(usersRouter);
 router.use(reportsRouter);
+router.use(videosRouter);
 
 export default router;

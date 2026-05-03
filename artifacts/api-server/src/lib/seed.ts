@@ -14,7 +14,10 @@ import {
   notificationsTable,
   settingsTable,
   auditLogsTable,
+  trainingVideosTable,
+  videoAssignmentsTable,
 } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import crypto from "node:crypto";
 import { hashPassword } from "./auth";
 import { logger } from "./logger";
@@ -23,6 +26,7 @@ export async function seedIfEmpty(): Promise<void> {
   const existing = await db.select().from(usersTable).limit(1);
   if (existing.length > 0) {
     logger.info("Seed skipped: users already exist");
+    await seedVideosIfEmpty();
     return;
   }
   logger.info("Seeding initial data...");
@@ -298,6 +302,141 @@ export async function seedIfEmpty(): Promise<void> {
     await new Promise((r) => setTimeout(r, 5));
   }
 
+  // ===== Training Videos =====
+  const videoExamQ1 = [
+    { id: 1, text: "What is the first step before specimen collection?", kind: "single", options: ["Label tube", "Verify two patient identifiers", "Wash hands only", "Notify physician"], correctIndex: 1 },
+    { id: 2, text: "Where should specimens be labeled?", kind: "single", options: ["At the lab bench", "At the bedside in front of the patient", "After collection in the hallway", "By the receiving clerk"], correctIndex: 1 },
+    { id: 3, text: "Which is acceptable as a primary identifier?", kind: "single", options: ["Bed number", "Room number", "Medical record number", "Diagnosis"], correctIndex: 2 },
+  ];
+  const videoExamQ2 = [
+    { id: 1, text: "Correct sequence for donning PPE in BSL-2:", kind: "single", options: ["Gloves first, then gown", "Gown, mask, eye protection, gloves", "Mask only is sufficient", "Eye protection last"], correctIndex: 1 },
+    { id: 2, text: "After a BSL-2 spill > 10 mL you must:", kind: "single", options: ["Wipe with paper towel", "Use spill kit and file an incident report", "Leave it to dry", "Call housekeeping only"], correctIndex: 1 },
+  ];
+  const videoExamQ3 = [
+    { id: 1, text: "Westgard 1-3s rule means:", kind: "single", options: ["1 control beyond ±3 SD", "3 controls beyond 1 SD", "1 control beyond ±2 SD three times", "Random pattern"], correctIndex: 0 },
+    { id: 2, text: "Action when Levey-Jennings shows a trend of 6 consecutive points on one side of the mean:", kind: "single", options: ["Continue testing", "Investigate systematic error", "Run more controls only", "Reset analyzer without review"], correctIndex: 1 },
+  ];
+
+  const videos = await db.insert(trainingVideosTable).values([
+    {
+      titleEn: "Patient Identification & Specimen Collection",
+      titleAr: "التعريف بالمريض وجمع العينات",
+      description: "Step-by-step demonstration of the two-identifier rule, bedside labeling, and rejection criteria.",
+      googleDriveUrl: "https://drive.google.com/file/d/1A2B3C4D5EFGHIJKLMNOPQRSTUVWXYZ01/view?usp=sharing",
+      driveFileId: "1A2B3C4D5EFGHIJKLMNOPQRSTUVWXYZ01",
+      departmentId: departments[0].id,
+      jobTitleIds: [jobs[0].id, jobs[1].id, jobs[3].id],
+      isMandatory: true, durationMinutes: 12,
+      startDate: new Date(2026, 4, 1).toISOString().slice(0, 10),
+      dueDate: new Date(2026, 5, 1).toISOString().slice(0, 10),
+      status: "Published",
+      attachments: [{ name: "Specimen Collection SOP.pdf", url: "https://example.com/sop-specimen.pdf" }],
+      planId: plans[0].id,
+      createdBy: admin.id,
+    },
+    {
+      titleEn: "Biosafety Level 2 & PPE",
+      titleAr: "مستوى السلامة الحيوية الثاني ومعدات الوقاية",
+      description: "PPE donning/doffing and BSL-2 spill response demonstration.",
+      googleDriveUrl: "https://drive.google.com/file/d/1B3C4D5E6FGHIJKLMNOPQRSTUVWXYZAB02/view?usp=sharing",
+      driveFileId: "1B3C4D5E6FGHIJKLMNOPQRSTUVWXYZAB02",
+      departmentId: departments[1].id,
+      jobTitleIds: [jobs[0].id, jobs[2].id, jobs[4].id],
+      isMandatory: true, durationMinutes: 18,
+      startDate: new Date(2026, 4, 5).toISOString().slice(0, 10),
+      dueDate: new Date(2026, 5, 5).toISOString().slice(0, 10),
+      status: "Published",
+      attachments: [],
+      planId: plans[1].id,
+      createdBy: admin.id,
+    },
+    {
+      titleEn: "Internal Quality Control — Chemistry Analyzer",
+      titleAr: "مراقبة الجودة الداخلية لجهاز الكيمياء",
+      description: "Levey-Jennings interpretation and Westgard rules walkthrough.",
+      googleDriveUrl: "https://drive.google.com/file/d/1C4D5E6F7GHIJKLMNOPQRSTUVWXYZABCD03/view?usp=sharing",
+      driveFileId: "1C4D5E6F7GHIJKLMNOPQRSTUVWXYZABCD03",
+      departmentId: departments[2].id,
+      jobTitleIds: [jobs[0].id, jobs[1].id],
+      isMandatory: false, durationMinutes: 22,
+      startDate: new Date(2026, 4, 10).toISOString().slice(0, 10),
+      dueDate: new Date(2026, 5, 10).toISOString().slice(0, 10),
+      status: "Published",
+      attachments: [],
+      planId: plans[2].id,
+      createdBy: admin.id,
+    },
+    {
+      titleEn: "Document Control Awareness — ISO 15189",
+      titleAr: "التوعية بضبط الوثائق ISO 15189",
+      description: "Document hierarchy, version control, and review cycles.",
+      googleDriveUrl: "https://drive.google.com/file/d/1D5E6F7G8HIJKLMNOPQRSTUVWXYZABCDE04/view?usp=sharing",
+      driveFileId: "1D5E6F7G8HIJKLMNOPQRSTUVWXYZABCDE04",
+      departmentId: departments[5].id,
+      jobTitleIds: [],
+      isMandatory: true, durationMinutes: 10,
+      startDate: new Date(2026, 4, 15).toISOString().slice(0, 10),
+      dueDate: new Date(2026, 5, 15).toISOString().slice(0, 10),
+      status: "Draft",
+      attachments: [],
+      planId: plans[4].id,
+      createdBy: admin.id,
+    },
+  ]).returning();
+
+  // Linked exams (with videoId)
+  const linkedExams = await db.insert(examsTable).values([
+    { title: "Patient ID & Specimen Collection — Video Quiz", planId: plans[0].id, videoId: videos[0].id, durationMinutes: 10, passingScore: "70", attemptsAllowed: 3, questions: videoExamQ1 },
+    { title: "BSL-2 & PPE — Video Quiz", planId: plans[1].id, videoId: videos[1].id, durationMinutes: 10, passingScore: "75", attemptsAllowed: 2, questions: videoExamQ2 },
+    { title: "QC Chemistry — Video Quiz", planId: plans[2].id, videoId: videos[2].id, durationMinutes: 10, passingScore: "70", attemptsAllowed: 3, questions: videoExamQ3 },
+  ]).returning();
+
+  // Link the admin user to employee 0 so admin sees a "My Videos" list too
+  await db.update(usersTable).set({ employeeId: employees[0].id }).where(eq(usersTable.id, admin.id));
+
+  // Assignments
+  const today = new Date();
+  const inDays = (d: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + d).toISOString().slice(0, 10);
+  const ago = (d: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - d).toISOString().slice(0, 10);
+
+  // Video 0: assign to first 6 employees (admin = employees[0])
+  await db.insert(videoAssignmentsTable).values(employees.slice(0, 6).map((e, i) => ({
+    videoId: videos[0].id,
+    employeeId: e.id,
+    examId: linkedExams[0].id,
+    dueDate: i === 0 ? inDays(14) : (i % 3 === 0 ? ago(2) : inDays(7)),
+    maxAttempts: 3,
+    viewStatus: i === 1 ? "Completed" : i === 2 ? "Opened" : "NotStarted",
+    openCount: i === 1 ? 2 : i === 2 ? 1 : 0,
+    firstOpenedAt: i <= 2 ? new Date() : null,
+    lastOpenedAt: i <= 2 ? new Date() : null,
+    examStatus: i === 1 ? "Passed" : "NotAttempted",
+    attemptsUsed: i === 1 ? 1 : 0,
+    lastScore: i === 1 ? "92" : null,
+    finalStatus: i === 1 ? "Completed" : (i === 2 ? "VideoOpened" : "Pending"),
+    completedAt: i === 1 ? new Date() : null,
+  } as any)));
+
+  // Video 1: assign to all 12
+  await db.insert(videoAssignmentsTable).values(employees.map((e, i) => ({
+    videoId: videos[1].id,
+    employeeId: e.id,
+    examId: linkedExams[1].id,
+    dueDate: i % 4 === 0 ? ago(5) : inDays(10),
+    maxAttempts: 2,
+    viewStatus: i % 5 === 0 ? "NotStarted" : "Opened",
+    openCount: i % 5 === 0 ? 0 : 1,
+    finalStatus: i % 5 === 0 ? "Pending" : "VideoOpened",
+    firstOpenedAt: i % 5 === 0 ? null : new Date(),
+    lastOpenedAt: i % 5 === 0 ? null : new Date(),
+  } as any)));
+
+  // Video 2: assign to chemistry employees
+  await db.insert(videoAssignmentsTable).values([
+    { videoId: videos[2].id, employeeId: employees[4].id, examId: linkedExams[2].id, dueDate: inDays(14), maxAttempts: 3, viewStatus: "Opened", openCount: 1, finalStatus: "ExamPending", examStatus: "Failed", attemptsUsed: 1, lastScore: "55", firstOpenedAt: new Date(), lastOpenedAt: new Date() } as any,
+    { videoId: videos[2].id, employeeId: employees[5].id, examId: linkedExams[2].id, dueDate: inDays(14), maxAttempts: 3, viewStatus: "NotStarted", openCount: 0, finalStatus: "Pending" } as any,
+  ]);
+
   // Notifications
   await db.insert(notificationsTable).values([
     { kind: "competency_expiring", title: "Competency assessment due", body: "Fatimah Al-Qahtani — next assessment in 30 days", read: false, link: "/competencies" },
@@ -310,4 +449,132 @@ export async function seedIfEmpty(): Promise<void> {
   ]);
 
   logger.info("Seed complete.");
+}
+
+export async function seedVideosIfEmpty(): Promise<void> {
+  const existing = await db.select().from(trainingVideosTable).limit(1);
+  if (existing.length > 0) {
+    logger.info("Video seed skipped: training videos already exist");
+    return;
+  }
+  const [admin] = await db.select().from(usersTable).where(eq(usersTable.role, "Super Admin")).limit(1);
+  if (!admin) { logger.info("Video seed skipped: no admin user"); return; }
+  const departments = await db.select().from(departmentsTable);
+  const jobs = await db.select().from(jobTitlesTable);
+  const employees = await db.select().from(employeesTable);
+  const plans = await db.select().from(trainingPlansTable);
+  if (!departments.length || !employees.length || !plans.length) {
+    logger.info("Video seed skipped: missing prerequisites");
+    return;
+  }
+  logger.info("Seeding training videos...");
+
+  const dep = (i: number) => departments[i % departments.length].id;
+  const plan = (i: number) => plans[i % plans.length].id;
+  const job = (i: number) => jobs[i % jobs.length].id;
+
+  const videoExamQ1 = [
+    { id: 1, text: "How many identifiers are required before specimen collection?", kind: "single", options: ["One", "Two", "Three", "Four"], correctIndex: 1 },
+    { id: 2, text: "When must a sample be rejected?", kind: "single", options: ["No label", "Wrong tube", "Hemolyzed when forbidden", "All of the above"], correctIndex: 3 },
+  ];
+  const videoExamQ2 = [
+    { id: 1, text: "Correct sequence for donning PPE in BSL-2:", kind: "single", options: ["Gloves first", "Gown, mask, eye protection, gloves", "Mask only", "Eye protection last"], correctIndex: 1 },
+    { id: 2, text: "After a BSL-2 spill > 10 mL you must:", kind: "single", options: ["Wipe with paper towel", "Use spill kit and file an incident report", "Leave it", "Call housekeeping only"], correctIndex: 1 },
+  ];
+  const videoExamQ3 = [
+    { id: 1, text: "Westgard 1-3s rule means:", kind: "single", options: ["1 control beyond ±3 SD", "3 controls beyond 1 SD", "1 control beyond ±2 SD three times", "Random pattern"], correctIndex: 0 },
+    { id: 2, text: "Action when LJ shows 6 consecutive points on one side of mean:", kind: "single", options: ["Continue", "Investigate systematic error", "More controls", "Reset analyzer"], correctIndex: 1 },
+  ];
+
+  const today = new Date();
+  const inDays = (d: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + d).toISOString().slice(0, 10);
+  const ago = (d: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - d).toISOString().slice(0, 10);
+
+  const videos = await db.insert(trainingVideosTable).values([
+    {
+      titleEn: "Patient Identification & Specimen Collection", titleAr: "التعريف بالمريض وجمع العينات",
+      description: "Two-identifier rule, bedside labeling, rejection criteria.",
+      googleDriveUrl: "https://drive.google.com/file/d/1A2B3C4D5EFGHIJKLMNOPQRSTUVWXYZ01/view?usp=sharing",
+      driveFileId: "1A2B3C4D5EFGHIJKLMNOPQRSTUVWXYZ01",
+      departmentId: dep(0), jobTitleIds: [job(0), job(1)],
+      isMandatory: true, durationMinutes: 12,
+      startDate: ago(5), dueDate: inDays(25), status: "Published",
+      attachments: [{ name: "Specimen Collection SOP.pdf", url: "https://example.com/sop-specimen.pdf" }],
+      planId: plan(0), createdBy: admin.id,
+    },
+    {
+      titleEn: "Biosafety Level 2 & PPE", titleAr: "مستوى السلامة الحيوية الثاني ومعدات الوقاية",
+      description: "PPE donning/doffing and BSL-2 spill response.",
+      googleDriveUrl: "https://drive.google.com/file/d/1B3C4D5E6FGHIJKLMNOPQRSTUVWXYZAB02/view?usp=sharing",
+      driveFileId: "1B3C4D5E6FGHIJKLMNOPQRSTUVWXYZAB02",
+      departmentId: dep(1), jobTitleIds: [job(0), job(2)],
+      isMandatory: true, durationMinutes: 18,
+      startDate: ago(2), dueDate: inDays(20), status: "Published",
+      attachments: [], planId: plan(1), createdBy: admin.id,
+    },
+    {
+      titleEn: "Internal Quality Control — Chemistry Analyzer", titleAr: "مراقبة الجودة الداخلية لجهاز الكيمياء",
+      description: "Levey-Jennings interpretation and Westgard rules.",
+      googleDriveUrl: "https://drive.google.com/file/d/1C4D5E6F7GHIJKLMNOPQRSTUVWXYZABCD03/view?usp=sharing",
+      driveFileId: "1C4D5E6F7GHIJKLMNOPQRSTUVWXYZABCD03",
+      departmentId: dep(2), jobTitleIds: [job(0), job(1)],
+      isMandatory: false, durationMinutes: 22,
+      startDate: ago(1), dueDate: inDays(30), status: "Published",
+      attachments: [], planId: plan(2), createdBy: admin.id,
+    },
+    {
+      titleEn: "Document Control Awareness — ISO 15189", titleAr: "التوعية بضبط الوثائق ISO 15189",
+      description: "Document hierarchy, version control, review cycles.",
+      googleDriveUrl: "https://drive.google.com/file/d/1D5E6F7G8HIJKLMNOPQRSTUVWXYZABCDE04/view?usp=sharing",
+      driveFileId: "1D5E6F7G8HIJKLMNOPQRSTUVWXYZABCDE04",
+      departmentId: dep(3), jobTitleIds: [],
+      isMandatory: true, durationMinutes: 10,
+      startDate: inDays(0), dueDate: inDays(45), status: "Draft",
+      attachments: [], planId: plan(3), createdBy: admin.id,
+    },
+  ]).returning();
+
+  const linkedExams = await db.insert(examsTable).values([
+    { title: "Patient ID & Specimen Collection — Video Quiz", planId: plan(0), videoId: videos[0].id, durationMinutes: 10, passingScore: "70", attemptsAllowed: 3, questions: videoExamQ1 },
+    { title: "BSL-2 & PPE — Video Quiz", planId: plan(1), videoId: videos[1].id, durationMinutes: 10, passingScore: "75", attemptsAllowed: 2, questions: videoExamQ2 },
+    { title: "QC Chemistry — Video Quiz", planId: plan(2), videoId: videos[2].id, durationMinutes: 10, passingScore: "70", attemptsAllowed: 3, questions: videoExamQ3 },
+  ]).returning();
+
+  // Link admin to first employee so admin sees a "My Videos" list
+  if (!admin.employeeId) {
+    await db.update(usersTable).set({ employeeId: employees[0].id }).where(eq(usersTable.id, admin.id));
+  }
+
+  await db.insert(videoAssignmentsTable).values(employees.slice(0, Math.min(6, employees.length)).map((e, i) => ({
+    videoId: videos[0].id, employeeId: e.id, examId: linkedExams[0].id,
+    dueDate: i === 0 ? inDays(14) : (i % 3 === 0 ? ago(2) : inDays(7)),
+    maxAttempts: 3,
+    viewStatus: i === 1 ? "Completed" : i === 2 ? "Opened" : "NotStarted",
+    openCount: i === 1 ? 2 : i === 2 ? 1 : 0,
+    firstOpenedAt: i <= 2 ? new Date() : null,
+    lastOpenedAt: i <= 2 ? new Date() : null,
+    examStatus: i === 1 ? "Passed" : "NotAttempted",
+    attemptsUsed: i === 1 ? 1 : 0,
+    lastScore: i === 1 ? "92" : null,
+    finalStatus: i === 1 ? "Completed" : (i === 2 ? "VideoOpened" : "Pending"),
+    completedAt: i === 1 ? new Date() : null,
+  } as any)));
+
+  await db.insert(videoAssignmentsTable).values(employees.map((e, i) => ({
+    videoId: videos[1].id, employeeId: e.id, examId: linkedExams[1].id,
+    dueDate: i % 4 === 0 ? ago(5) : inDays(10), maxAttempts: 2,
+    viewStatus: i % 5 === 0 ? "NotStarted" : "Opened",
+    openCount: i % 5 === 0 ? 0 : 1,
+    finalStatus: i % 5 === 0 ? "Pending" : "VideoOpened",
+    firstOpenedAt: i % 5 === 0 ? null : new Date(),
+    lastOpenedAt: i % 5 === 0 ? null : new Date(),
+  } as any)));
+
+  if (employees.length >= 6) {
+    await db.insert(videoAssignmentsTable).values([
+      { videoId: videos[2].id, employeeId: employees[4].id, examId: linkedExams[2].id, dueDate: inDays(14), maxAttempts: 3, viewStatus: "Opened", openCount: 1, finalStatus: "ExamPending", examStatus: "Failed", attemptsUsed: 1, lastScore: "55", firstOpenedAt: new Date(), lastOpenedAt: new Date() } as any,
+      { videoId: videos[2].id, employeeId: employees[5].id, examId: linkedExams[2].id, dueDate: inDays(14), maxAttempts: 3, viewStatus: "NotStarted", openCount: 0, finalStatus: "Pending" } as any,
+    ]);
+  }
+  logger.info("Video seed complete.");
 }

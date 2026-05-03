@@ -18,6 +18,9 @@ import Competencies from "@/pages/competencies";
 import Certificates from "@/pages/certificates";
 import Settings from "@/pages/settings";
 import Verify from "@/pages/verify";
+import VideoLibrary from "@/pages/video-library";
+import MyVideos from "@/pages/my-videos";
+import VideoCompliance from "@/pages/video-compliance";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -60,6 +63,9 @@ function ProtectedRoutes() {
         <Route path="/exams" component={Exams} />
         <Route path="/competencies" component={Competencies} />
         <Route path="/certificates" component={Certificates} />
+        <Route path="/video-library" component={VideoLibrary} />
+        <Route path="/my-videos" component={MyVideos} />
+        <Route path="/video-compliance" component={VideoCompliance} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>

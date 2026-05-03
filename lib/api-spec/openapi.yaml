@@ -24,6 +24,7 @@ tags:
   - name: settings
   - name: users
   - name: reports
+  - name: videos
 paths:
   /healthz:
     get:
@@ -420,6 +421,106 @@ paths:
       parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateUserBody" } } } }
       responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } }
+
+  /training-videos:
+    get:
+      operationId: listTrainingVideos
+      tags: [videos]
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: departmentId, in: query, schema: { type: integer } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TrainingVideo" } } } } } }
+    post:
+      operationId: createTrainingVideo
+      tags: [videos]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateTrainingVideoBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingVideo" } } } } }
+  /training-videos/{id}:
+    get:
+      operationId: getTrainingVideo
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingVideoDetail" } } } } }
+    patch:
+      operationId: updateTrainingVideo
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateTrainingVideoBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingVideo" } } } } }
+    delete:
+      operationId: deleteTrainingVideo
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "204": { description: Deleted } }
+  /training-videos/{id}/assign:
+    post:
+      operationId: assignTrainingVideo
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AssignTrainingVideoBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/VideoAssignment" } } } } } }
+  /training-videos/dashboard-stats:
+    get:
+      operationId: getVideoDashboardStats
+      tags: [videos]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/VideoDashboardStats" } } } } }
+  /training-videos/compliance:
+    get:
+      operationId: listVideoCompliance
+      tags: [videos]
+      parameters:
+        - { name: departmentId, in: query, schema: { type: integer } }
+        - { name: branchId, in: query, schema: { type: integer } }
+        - { name: employeeId, in: query, schema: { type: integer } }
+        - { name: videoId, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: filter, in: query, schema: { type: string } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/VideoComplianceRow" } } } } } }
+  /video-assignments/me:
+    get:
+      operationId: listMyVideoAssignments
+      tags: [videos]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/VideoAssignment" } } } } } }
+  /video-assignments/{id}/open:
+    post:
+      operationId: openVideoAssignment
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/VideoAssignment" } } } } }
+  /video-assignments/{id}/start-exam:
+    post:
+      operationId: startVideoAssignmentExam
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ExamDetail" } } } }
+        "403": { description: Video must be opened first }
+  /video-assignments/{id}/submit-exam:
+    post:
+      operationId: submitVideoAssignmentExam
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SubmitVideoExamBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/VideoAssignment" } } } } }
+  /video-assignments/{id}/remind:
+    post:
+      operationId: remindVideoAssignment
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/VideoAssignment" } } } } }
+  /video-assignments/{id}/extend-due:
+    post:
+      operationId: extendVideoAssignmentDue
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ExtendDueDateBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/VideoAssignment" } } } } }
+  /video-assignments/{id}/reassign:
+    post:
+      operationId: reassignVideoAssignment
+      tags: [videos]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/VideoAssignment" } } } } }
 
   /reports/training-by-employee:
     get:
@@ -933,6 +1034,161 @@ components:
         role: { type: ["string", "null"] }
         active: { type: ["boolean", "null"] }
         password: { type: ["string", "null"] }
+
+    TrainingVideo:
+      type: object
+      required: [id, titleEn, titleAr, googleDriveUrl, isMandatory, durationMinutes, startDate, dueDate, status, createdAt]
+      properties:
+        id: { type: integer }
+        titleEn: { type: string }
+        titleAr: { type: string }
+        description: { type: ["string", "null"] }
+        googleDriveUrl: { type: string }
+        embedUrl: { type: ["string", "null"] }
+        driveFileId: { type: ["string", "null"] }
+        departmentId: { type: ["integer", "null"] }
+        departmentName: { type: ["string", "null"] }
+        jobTitleIds: { type: array, items: { type: integer } }
+        isMandatory: { type: boolean }
+        durationMinutes: { type: integer }
+        startDate: { type: string, format: date }
+        dueDate: { type: string, format: date }
+        status: { type: string }
+        attachments:
+          type: array
+          items:
+            type: object
+            required: [name, url]
+            properties:
+              name: { type: string }
+              url: { type: string }
+        planId: { type: ["integer", "null"] }
+        planName: { type: ["string", "null"] }
+        examId: { type: ["integer", "null"] }
+        examTitle: { type: ["string", "null"] }
+        assignedCount: { type: ["integer", "null"] }
+        createdBy: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+    TrainingVideoDetail:
+      type: object
+      required: [video, assignments]
+      properties:
+        video: { $ref: "#/components/schemas/TrainingVideo" }
+        assignments:
+          type: array
+          items: { $ref: "#/components/schemas/VideoAssignment" }
+    CreateTrainingVideoBody:
+      type: object
+      required: [titleEn, titleAr, googleDriveUrl, startDate, dueDate]
+      properties:
+        titleEn: { type: string }
+        titleAr: { type: string }
+        description: { type: ["string", "null"] }
+        googleDriveUrl: { type: string }
+        departmentId: { type: ["integer", "null"] }
+        jobTitleIds: { type: array, items: { type: integer } }
+        isMandatory: { type: ["boolean", "null"] }
+        durationMinutes: { type: ["integer", "null"] }
+        startDate: { type: string, format: date }
+        dueDate: { type: string, format: date }
+        status: { type: ["string", "null"] }
+        planId: { type: ["integer", "null"] }
+        attachments:
+          type: array
+          items:
+            type: object
+            required: [name, url]
+            properties:
+              name: { type: string }
+              url: { type: string }
+    UpdateTrainingVideoBody:
+      type: object
+      properties:
+        titleEn: { type: ["string", "null"] }
+        titleAr: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        googleDriveUrl: { type: ["string", "null"] }
+        departmentId: { type: ["integer", "null"] }
+        jobTitleIds: { type: array, items: { type: integer } }
+        isMandatory: { type: ["boolean", "null"] }
+        durationMinutes: { type: ["integer", "null"] }
+        startDate: { type: ["string", "null"], format: date }
+        dueDate: { type: ["string", "null"], format: date }
+        status: { type: ["string", "null"] }
+        planId: { type: ["integer", "null"] }
+    AssignTrainingVideoBody:
+      type: object
+      required: [employeeIds]
+      properties:
+        employeeIds: { type: array, items: { type: integer } }
+        examId: { type: ["integer", "null"] }
+        dueDate: { type: ["string", "null"], format: date }
+        maxAttempts: { type: ["integer", "null"] }
+    VideoAssignment:
+      type: object
+      required: [id, videoId, employeeId, employeeName, assignedAt, dueDate, viewStatus, openCount, examStatus, attemptsUsed, maxAttempts, finalStatus]
+      properties:
+        id: { type: integer }
+        videoId: { type: integer }
+        videoTitleEn: { type: ["string", "null"] }
+        videoTitleAr: { type: ["string", "null"] }
+        videoEmbedUrl: { type: ["string", "null"] }
+        googleDriveUrl: { type: ["string", "null"] }
+        employeeId: { type: integer }
+        employeeName: { type: string }
+        employeeNumber: { type: ["string", "null"] }
+        departmentName: { type: ["string", "null"] }
+        branchName: { type: ["string", "null"] }
+        managerName: { type: ["string", "null"] }
+        examId: { type: ["integer", "null"] }
+        examTitle: { type: ["string", "null"] }
+        assignedAt: { type: string, format: date-time }
+        dueDate: { type: string, format: date }
+        viewStatus: { type: string }
+        openCount: { type: integer }
+        firstOpenedAt: { type: ["string", "null"], format: date-time }
+        lastOpenedAt: { type: ["string", "null"], format: date-time }
+        examStatus: { type: string }
+        attemptsUsed: { type: integer }
+        maxAttempts: { type: integer }
+        lastScore: { type: ["number", "null"] }
+        finalStatus: { type: string }
+        completedAt: { type: ["string", "null"], format: date-time }
+        daysOverdue: { type: ["integer", "null"] }
+    VideoComplianceRow:
+      allOf:
+        - { $ref: "#/components/schemas/VideoAssignment" }
+    SubmitVideoExamBody:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [questionId, selectedIndex]
+            properties:
+              questionId: { type: integer }
+              selectedIndex: { type: integer }
+    ExtendDueDateBody:
+      type: object
+      required: [dueDate]
+      properties:
+        dueDate: { type: string, format: date }
+    VideoDashboardStats:
+      type: object
+      required: [publishedVideos, assigned, notStarted, openedNoExam, examsRemaining, overdue, passRate, failRate]
+      properties:
+        publishedVideos: { type: integer }
+        assigned: { type: integer }
+        notStarted: { type: integer }
+        openedNoExam: { type: integer }
+        examsRemaining: { type: integer }
+        overdue: { type: integer }
+        passRate: { type: number }
+        failRate: { type: number }
+        topDelayedDepartment: { type: ["string", "null"] }
+        mostIgnoredVideo: { type: ["string", "null"] }
 
     EmployeeTrainingReport:
       type: object

@@ -527,6 +527,191 @@ export interface UpdateUserBody {
   password?: string | null;
 }
 
+export type TrainingVideoAttachmentsItem = {
+  name: string;
+  url: string;
+};
+
+export interface TrainingVideo {
+  id: number;
+  titleEn: string;
+  titleAr: string;
+  /** @nullable */
+  description?: string | null;
+  googleDriveUrl: string;
+  /** @nullable */
+  embedUrl?: string | null;
+  /** @nullable */
+  driveFileId?: string | null;
+  /** @nullable */
+  departmentId?: number | null;
+  /** @nullable */
+  departmentName?: string | null;
+  jobTitleIds?: number[];
+  isMandatory: boolean;
+  durationMinutes: number;
+  startDate: string;
+  dueDate: string;
+  status: string;
+  attachments?: TrainingVideoAttachmentsItem[];
+  /** @nullable */
+  planId?: number | null;
+  /** @nullable */
+  planName?: string | null;
+  /** @nullable */
+  examId?: number | null;
+  /** @nullable */
+  examTitle?: string | null;
+  /** @nullable */
+  assignedCount?: number | null;
+  /** @nullable */
+  createdBy?: number | null;
+  createdAt: string;
+}
+
+export interface VideoAssignment {
+  id: number;
+  videoId: number;
+  /** @nullable */
+  videoTitleEn?: string | null;
+  /** @nullable */
+  videoTitleAr?: string | null;
+  /** @nullable */
+  videoEmbedUrl?: string | null;
+  /** @nullable */
+  googleDriveUrl?: string | null;
+  employeeId: number;
+  employeeName: string;
+  /** @nullable */
+  employeeNumber?: string | null;
+  /** @nullable */
+  departmentName?: string | null;
+  /** @nullable */
+  branchName?: string | null;
+  /** @nullable */
+  managerName?: string | null;
+  /** @nullable */
+  examId?: number | null;
+  /** @nullable */
+  examTitle?: string | null;
+  assignedAt: string;
+  dueDate: string;
+  viewStatus: string;
+  openCount: number;
+  /** @nullable */
+  firstOpenedAt?: string | null;
+  /** @nullable */
+  lastOpenedAt?: string | null;
+  examStatus: string;
+  attemptsUsed: number;
+  maxAttempts: number;
+  /** @nullable */
+  lastScore?: number | null;
+  finalStatus: string;
+  /** @nullable */
+  completedAt?: string | null;
+  /** @nullable */
+  daysOverdue?: number | null;
+}
+
+export interface TrainingVideoDetail {
+  video: TrainingVideo;
+  assignments: VideoAssignment[];
+}
+
+export type CreateTrainingVideoBodyAttachmentsItem = {
+  name: string;
+  url: string;
+};
+
+export interface CreateTrainingVideoBody {
+  titleEn: string;
+  titleAr: string;
+  /** @nullable */
+  description?: string | null;
+  googleDriveUrl: string;
+  /** @nullable */
+  departmentId?: number | null;
+  jobTitleIds?: number[];
+  /** @nullable */
+  isMandatory?: boolean | null;
+  /** @nullable */
+  durationMinutes?: number | null;
+  startDate: string;
+  dueDate: string;
+  /** @nullable */
+  status?: string | null;
+  /** @nullable */
+  planId?: number | null;
+  attachments?: CreateTrainingVideoBodyAttachmentsItem[];
+}
+
+export interface UpdateTrainingVideoBody {
+  /** @nullable */
+  titleEn?: string | null;
+  /** @nullable */
+  titleAr?: string | null;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  googleDriveUrl?: string | null;
+  /** @nullable */
+  departmentId?: number | null;
+  jobTitleIds?: number[];
+  /** @nullable */
+  isMandatory?: boolean | null;
+  /** @nullable */
+  durationMinutes?: number | null;
+  /** @nullable */
+  startDate?: string | null;
+  /** @nullable */
+  dueDate?: string | null;
+  /** @nullable */
+  status?: string | null;
+  /** @nullable */
+  planId?: number | null;
+}
+
+export interface AssignTrainingVideoBody {
+  employeeIds: number[];
+  /** @nullable */
+  examId?: number | null;
+  /** @nullable */
+  dueDate?: string | null;
+  /** @nullable */
+  maxAttempts?: number | null;
+}
+
+export type VideoComplianceRow = VideoAssignment;
+
+export type SubmitVideoExamBodyAnswersItem = {
+  questionId: number;
+  selectedIndex: number;
+};
+
+export interface SubmitVideoExamBody {
+  answers: SubmitVideoExamBodyAnswersItem[];
+}
+
+export interface ExtendDueDateBody {
+  dueDate: string;
+}
+
+export interface VideoDashboardStats {
+  publishedVideos: number;
+  assigned: number;
+  notStarted: number;
+  openedNoExam: number;
+  examsRemaining: number;
+  overdue: number;
+  passRate: number;
+  failRate: number;
+  /** @nullable */
+  topDelayedDepartment?: string | null;
+  /** @nullable */
+  mostIgnoredVideo?: string | null;
+}
+
 export interface EmployeeTrainingReport {
   employeeId: number;
   employeeName: string;
@@ -568,6 +753,20 @@ export type ListCertificatesParams = {
 export type ListAuditLogsParams = {
   module?: string;
   userId?: number;
+};
+
+export type ListTrainingVideosParams = {
+  status?: string;
+  departmentId?: number;
+};
+
+export type ListVideoComplianceParams = {
+  departmentId?: number;
+  branchId?: number;
+  employeeId?: number;
+  videoId?: number;
+  status?: string;
+  filter?: string;
 };
 
 export type ReportExpiringCompetenciesParams = {
