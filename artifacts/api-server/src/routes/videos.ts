@@ -36,15 +36,26 @@ const router: IRouter = Router();
 const ADMIN_ROLES = ["Super Admin", "Quality Manager", "Trainer"];
 
 function extractDriveFileId(url: string): string | null {
+  if (!url) return null;
   const m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
   if (m1) return m1[1];
   const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   if (m2) return m2[1];
+  const m3 = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (m3) return m3[1];
   return null;
 }
 function buildEmbedUrl(url: string): string | null {
+  if (!url) return null;
   const id = extractDriveFileId(url);
-  return id ? `https://drive.google.com/file/d/${id}/preview` : null;
+  if (id) return `https://drive.google.com/file/d/${id}/preview`;
+  // YouTube fallback
+  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/))([a-zA-Z0-9_-]{6,})/);
+  if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
+  // Vimeo fallback
+  const vm = url.match(/vimeo\.com\/(\d+)/);
+  if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
+  return null;
 }
 function toDateStr(d: Date | string): string {
   return typeof d === "string" ? d : d.toISOString().slice(0, 10);

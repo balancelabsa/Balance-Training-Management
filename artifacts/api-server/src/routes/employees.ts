@@ -71,7 +71,7 @@ router.get("/employees", async (req, res): Promise<void> => {
     .leftJoin(jobTitlesTable, eq(employeesTable.jobTitleId, jobTitlesTable.id))
     .leftJoin(branchesTable, eq(employeesTable.branchId, branchesTable.id))
     .where(where)
-    .orderBy(employeesTable.id);
+    .orderBy(desc(employeesTable.id));
   res.json(ListEmployeesResponse.parse(rows));
 });
 
