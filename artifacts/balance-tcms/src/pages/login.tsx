@@ -1,0 +1,125 @@
+import React from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { useLogin, getGetMeQueryKey } from "@workspace/api-client-react";
+import { useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
+
+export default function Login() {
+  const t = useT();
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  const loginMutation = useLogin();
+
+  const form = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+
+  const onSubmit = (values: LoginFormValues) => {
+    loginMutation.mutate(
+      { data: values },
+      {
+        onSuccess: (data) => {
+          queryClient.setQueryData(getGetMeQueryKey(), data);
+          setLocation("/");
+        },
+        onError: (error) => {
+          toast.error("Login failed", { description: error.message });
+        },
+      }
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex">
+      {/* Brand Side */}
+      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-primary p-12 text-primary-foreground">
+        <div>
+          <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center text-primary font-bold text-xl mb-6">
+            B
+          </div>
+          <h1 className="text-4xl font-bold mb-4">{t("app.name")}</h1>
+          <p className="text-primary-foreground/80 text-lg max-w-md">
+            Clinical-grade compliance and competency management system for medical laboratories.
+          </p>
+        </div>
+        <div className="text-primary-foreground/60 text-sm">
+          &copy; {new Date().getFullYear()} Balance Lab. All rights reserved.
+        </div>
+      </div>
+
+      {/* Form Side */}
+      <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 lg:flex-none lg:w-1/2 lg:px-20 xl:px-24">
+        <div className="mx-auto w-full max-w-sm lg:w-96">
+          <Card className="border-none shadow-none bg-transparent">
+            <CardHeader className="px-0">
+              <CardTitle className="text-2xl font-bold tracking-tight">
+                {t("action.login")}
+              </CardTitle>
+              <CardDescription>
+                Enter your credentials to access the system
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-0">
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input placeholder="admin@balancelab.sa" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <Input type="password" placeholder="••••••••" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
+                    {loginMutation.isPending ? "Signing in..." : t("action.login")}
+                  </Button>
+                </form>
+              </Form>
+
+              <div className="mt-8 p-4 bg-muted rounded-lg text-sm">
+                <p className="font-semibold mb-1">Demo credentials:</p>
+                <p className="text-muted-foreground">Email: admin@balancelab.sa</p>
+                <p className="text-muted-foreground">Password: Admin@12345</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

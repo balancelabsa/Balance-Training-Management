@@ -1,0 +1,91 @@
+import { Switch, Route, useLocation } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { LanguageProvider } from "@/lib/i18n";
+import { AppShell } from "@/components/AppShell";
+import { useGetMe, getGetMeQueryKey } from "@workspace/api-client-react";
+import React, { useEffect } from "react";
+
+import Login from "@/pages/login";
+import Dashboard from "@/pages/dashboard";
+import Employees from "@/pages/employees";
+import EmployeeProfile from "@/pages/employee-profile";
+import TrainingPlans from "@/pages/training-plans";
+import TrainingSessions from "@/pages/training-sessions";
+import Exams from "@/pages/exams";
+import Competencies from "@/pages/competencies";
+import Certificates from "@/pages/certificates";
+import Settings from "@/pages/settings";
+import Verify from "@/pages/verify";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+      refetchOnWindowFocus: false,
+    }
+  }
+});
+
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const [, setLocation] = useLocation();
+  const { data: user, isLoading, error } = useGetMe({
+    query: { retry: false, queryKey: getGetMeQueryKey() }
+  });
+
+  useEffect(() => {
+    if (!isLoading && (error || !user)) {
+      setLocation("/login");
+    }
+  }, [user, isLoading, error, setLocation]);
+
+  if (isLoading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (!user) return null;
+
+  return <>{children}</>;
+}
+
+const NotFound = () => <div className="p-8 flex items-center justify-center text-lg text-muted-foreground">404 - Not Found</div>;
+
+function ProtectedRoutes() {
+  return (
+    <AppShell>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/employees" component={Employees} />
+        <Route path="/employees/:id" component={EmployeeProfile} />
+        <Route path="/training-plans" component={TrainingPlans} />
+        <Route path="/training-sessions" component={TrainingSessions} />
+        <Route path="/exams" component={Exams} />
+        <Route path="/competencies" component={Competencies} />
+        <Route path="/certificates" component={Certificates} />
+        <Route path="/settings" component={Settings} />
+        <Route component={NotFound} />
+      </Switch>
+    </AppShell>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <LanguageProvider>
+        <TooltipProvider>
+          <Switch>
+            <Route path="/login" component={Login} />
+            <Route path="/verify/:code" component={Verify} />
+            <Route>
+              <AuthGate>
+                <ProtectedRoutes />
+              </AuthGate>
+            </Route>
+          </Switch>
+          <Toaster />
+        </TooltipProvider>
+      </LanguageProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

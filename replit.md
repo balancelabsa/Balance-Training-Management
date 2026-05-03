@@ -1,27 +1,54 @@
-# Workspace
+# Balance Training & Competency Management System (TCMS)
 
-## Overview
-
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Full-stack bilingual (English/Arabic, LTR/RTL) web application for medical-lab training, competency assessment, exams, certificates with QR verification, notifications, audit trail, reports, and settings.
 
 ## Stack
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Frontend**: React + Vite + TypeScript, Wouter routing, TanStack Query, Shadcn UI, Tailwind. `artifacts/balance-tcms` (path `/`).
+- **Backend**: Express + TypeScript + Drizzle ORM + Postgres. `artifacts/api-server` (path `/api`).
+- **Contract**: OpenAPI 3.1 in `lib/api-spec/openapi.yaml` → generates Zod schemas (`@workspace/api-zod`) and React Query hooks (`@workspace/api-client-react`) via `pnpm --filter @workspace/api-spec run codegen`.
+- **DB schema**: `lib/db/src/schema/index.ts`; pushed via `pnpm --filter @workspace/db run push`.
+- **Auth**: cookie session (`tcms_session`, httpOnly, sameSite=lax, `secure` in production), bcryptjs hashing.
 
-## Key Commands
+## Default credentials (seeded on first boot)
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `admin@balancelab.sa` / `Admin@12345` — Super Admin
+- `quality@balancelab.sa` / `Quality@12345` — Quality Manager
+- `trainer@balancelab.sa` / `Trainer@12345` — Trainer
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Modules
+
+- Auth (login/logout/me)
+- Dashboard (stats, department compliance, competency status, recent activity, upcoming trainings)
+- Employees (CRUD + per-employee profile with training/exams/competencies/certificates/audit)
+- Departments / Branches / Job Titles (CRUD)
+- Training Plans (with target employees, learning outcomes, validity, exam/competency/certificate flags)
+- Training Sessions (scheduling + attendance recording)
+- Exams (questions stored as JSON; attempt submission auto-grades and records score/passed)
+- Competencies (criteria-based assessment, approve workflow)
+- Certificates (auto-numbered, QR token; public `/api/certificates/verify/:code` endpoint)
+- Notifications (per-user + broadcast)
+- Audit log (all mutations recorded with user, IP, before/after JSON)
+- Settings (org info, defaults)
+- Users management
+- Reports (training-by-employee, expiring competencies)
+
+## Seed data
+
+12 employees across 6 departments (Hematology, Microbiology, Chemistry, Histopathology, Blood Bank, Quality & Safety), 3 branches, 5 job titles, 5 training plans, 3 training sessions, 2 exams, 5 attempts, 4 competencies, 4 certificates, 3 notifications.
+
+## Routing notes
+
+- `/api/auth/*` and `/api/certificates/verify/:code` are public; all other `/api/*` requires the session cookie.
+
+## Conventions
+
+- Drizzle `numeric` columns return as strings — routes coerce to `Number(...)` when matching OpenAPI schema (`exams.passingScore`, `examAttempts.score`, `settings.defaultPassingScore`).
+- All mutations go through `lib/audit.ts` to record an entry in `audit_logs`.
+- Frontend i18n via `src/lib/i18n.tsx` Context; toggle sets `document.documentElement.dir` for RTL.
+
+## Commands
+
+- Typecheck: `pnpm run typecheck`
+- Codegen: `pnpm --filter @workspace/api-spec run codegen`
+- DB push: `pnpm --filter @workspace/db run push`

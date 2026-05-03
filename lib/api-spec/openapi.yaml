@@ -1,36 +1,946 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Balance Training & Competency Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: dashboard
+  - name: employees
+  - name: departments
+  - name: branches
+  - name: jobTitles
+  - name: trainingPlans
+  - name: trainingSessions
+  - name: exams
+  - name: competencies
+  - name: certificates
+  - name: notifications
+  - name: audit
+  - name: settings
+  - name: users
+  - name: reports
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
-      summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
+          content: { application/json: { schema: { $ref: "#/components/schemas/HealthStatus" } } }
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LoginBody" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/AuthUser" } } }
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      responses:
+        "204": { description: Logged out }
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/AuthUser" } } }
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/DashboardStats" } } }
+  /dashboard/department-compliance:
+    get:
+      operationId: getDepartmentCompliance
+      tags: [dashboard]
+      responses:
+        "200":
+          description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthStatus"
+                type: array
+                items: { $ref: "#/components/schemas/DepartmentCompliance" }
+  /dashboard/competency-status:
+    get:
+      operationId: getCompetencyStatus
+      tags: [dashboard]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CompetencyStatusBucket" }
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AuditLog" }
+  /dashboard/upcoming-trainings:
+    get:
+      operationId: getUpcomingTrainings
+      tags: [dashboard]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TrainingSession" }
+
+  /employees:
+    get:
+      operationId: listEmployees
+      tags: [employees]
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: departmentId, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Employee" } }
+    post:
+      operationId: createEmployee
+      tags: [employees]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CreateEmployeeBody" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/Employee" } } }
+  /employees/{id}:
+    get:
+      operationId: getEmployee
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Employee" } } } }
+    patch:
+      operationId: updateEmployee
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateEmployeeBody" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Employee" } } } }
+    delete:
+      operationId: deleteEmployee
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "204": { description: Deleted } }
+  /employees/{id}/profile:
+    get:
+      operationId: getEmployeeProfile
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/EmployeeProfile" } } }
+
+  /departments:
+    get:
+      operationId: listDepartments
+      tags: [departments]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Department" } } } } }
+    post:
+      operationId: createDepartment
+      tags: [departments]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateDepartmentBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Department" } } } } }
+  /departments/{id}:
+    patch:
+      operationId: updateDepartment
+      tags: [departments]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateDepartmentBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Department" } } } } }
+    delete:
+      operationId: deleteDepartment
+      tags: [departments]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "204": { description: Deleted } }
+
+  /branches:
+    get:
+      operationId: listBranches
+      tags: [branches]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Branch" } } } } } }
+    post:
+      operationId: createBranch
+      tags: [branches]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateBranchBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Branch" } } } } }
+
+  /job-titles:
+    get:
+      operationId: listJobTitles
+      tags: [jobTitles]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/JobTitle" } } } } } }
+    post:
+      operationId: createJobTitle
+      tags: [jobTitles]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateJobTitleBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/JobTitle" } } } } }
+
+  /training-plans:
+    get:
+      operationId: listTrainingPlans
+      tags: [trainingPlans]
+      parameters:
+        - { name: departmentId, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TrainingPlan" } } } } }
+    post:
+      operationId: createTrainingPlan
+      tags: [trainingPlans]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateTrainingPlanBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingPlan" } } } } }
+  /training-plans/{id}:
+    get:
+      operationId: getTrainingPlan
+      tags: [trainingPlans]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingPlan" } } } } }
+    patch:
+      operationId: updateTrainingPlan
+      tags: [trainingPlans]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateTrainingPlanBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingPlan" } } } } }
+    delete:
+      operationId: deleteTrainingPlan
+      tags: [trainingPlans]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "204": { description: Deleted } }
+
+  /training-sessions:
+    get:
+      operationId: listTrainingSessions
+      tags: [trainingSessions]
+      parameters:
+        - { name: planId, in: query, schema: { type: integer } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TrainingSession" } } } } } }
+    post:
+      operationId: createTrainingSession
+      tags: [trainingSessions]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateTrainingSessionBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingSession" } } } } }
+  /training-sessions/{id}:
+    get:
+      operationId: getTrainingSession
+      tags: [trainingSessions]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingSessionDetail" } } } } }
+    patch:
+      operationId: updateTrainingSession
+      tags: [trainingSessions]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateTrainingSessionBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingSession" } } } } }
+  /training-sessions/{id}/attendance:
+    post:
+      operationId: recordAttendance
+      tags: [trainingSessions]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RecordAttendanceBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrainingSessionDetail" } } } } }
+
+  /exams:
+    get:
+      operationId: listExams
+      tags: [exams]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Exam" } } } } } }
+    post:
+      operationId: createExam
+      tags: [exams]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateExamBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Exam" } } } } }
+  /exams/{id}:
+    get:
+      operationId: getExam
+      tags: [exams]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ExamDetail" } } } } }
+  /exams/{id}/submit:
+    post:
+      operationId: submitExam
+      tags: [exams]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SubmitExamBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ExamAttempt" } } } } }
+  /exam-attempts:
+    get:
+      operationId: listExamAttempts
+      tags: [exams]
+      parameters:
+        - { name: employeeId, in: query, schema: { type: integer } }
+        - { name: examId, in: query, schema: { type: integer } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ExamAttempt" } } } } } }
+
+  /competencies:
+    get:
+      operationId: listCompetencies
+      tags: [competencies]
+      parameters:
+        - { name: employeeId, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Competency" } } } } } }
+    post:
+      operationId: createCompetency
+      tags: [competencies]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateCompetencyBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Competency" } } } } }
+  /competencies/{id}:
+    get:
+      operationId: getCompetency
+      tags: [competencies]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Competency" } } } } }
+    patch:
+      operationId: updateCompetency
+      tags: [competencies]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateCompetencyBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Competency" } } } } }
+  /competencies/{id}/approve:
+    post:
+      operationId: approveCompetency
+      tags: [competencies]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Competency" } } } } }
+
+  /certificates:
+    get:
+      operationId: listCertificates
+      tags: [certificates]
+      parameters:
+        - { name: employeeId, in: query, schema: { type: integer } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Certificate" } } } } } }
+    post:
+      operationId: issueCertificate
+      tags: [certificates]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/IssueCertificateBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Certificate" } } } } }
+  /certificates/{id}:
+    get:
+      operationId: getCertificate
+      tags: [certificates]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Certificate" } } } } }
+  /certificates/verify/{code}:
+    get:
+      operationId: verifyCertificate
+      tags: [certificates]
+      parameters: [ { name: code, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Certificate" } } } }
+        "404": { description: Not found }
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Notification" } } } } } }
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Notification" } } } } }
+
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [audit]
+      parameters:
+        - { name: module, in: query, schema: { type: string } }
+        - { name: userId, in: query, schema: { type: integer } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/AuditLog" } } } } } }
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } } }
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateSettingsBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } } }
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/User" } } } } } }
+    post:
+      operationId: createUser
+      tags: [users]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateUserBody" } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } }
+  /users/{id}:
+    patch:
+      operationId: updateUser
+      tags: [users]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateUserBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } }
+
+  /reports/training-by-employee:
+    get:
+      operationId: reportTrainingByEmployee
+      tags: [reports]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/EmployeeTrainingReport" } } } } } }
+  /reports/expiring-competencies:
+    get:
+      operationId: reportExpiringCompetencies
+      tags: [reports]
+      parameters:
+        - { name: daysAhead, in: query, schema: { type: integer } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Competency" } } } } } }
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
 
+    LoginBody:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+    AuthUser:
+      type: object
+      required: [id, email, fullName, role]
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        fullName: { type: string }
+        role: { type: string }
+        employeeId: { type: ["integer", "null"] }
+
+    DashboardStats:
+      type: object
+      required:
+        - totalEmployees
+        - trainedEmployees
+        - notCompletedEmployees
+        - expiredCompetencies
+        - expiringSoonCompetencies
+        - completedExams
+        - passRate
+        - issuedCertificates
+        - trainingsThisMonth
+      properties:
+        totalEmployees: { type: integer }
+        trainedEmployees: { type: integer }
+        notCompletedEmployees: { type: integer }
+        expiredCompetencies: { type: integer }
+        expiringSoonCompetencies: { type: integer }
+        completedExams: { type: integer }
+        passRate: { type: number }
+        issuedCertificates: { type: integer }
+        trainingsThisMonth: { type: integer }
+    DepartmentCompliance:
+      type: object
+      required: [departmentId, name, nameAr, completed, total, complianceRate]
+      properties:
+        departmentId: { type: integer }
+        name: { type: string }
+        nameAr: { type: string }
+        completed: { type: integer }
+        total: { type: integer }
+        complianceRate: { type: number }
+    CompetencyStatusBucket:
+      type: object
+      required: [status, count]
+      properties:
+        status: { type: string }
+        count: { type: integer }
+
+    Department:
+      type: object
+      required: [id, name, nameAr, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: string }
+        createdAt: { type: string, format: date-time }
+    CreateDepartmentBody:
+      type: object
+      required: [name, nameAr]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+
+    Branch:
+      type: object
+      required: [id, name, nameAr]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: string }
+    CreateBranchBody:
+      type: object
+      required: [name, nameAr]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+
+    JobTitle:
+      type: object
+      required: [id, name, nameAr]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: string }
+    CreateJobTitleBody:
+      type: object
+      required: [name, nameAr]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+
+    Employee:
+      type: object
+      required: [id, employeeNumber, fullName, fullNameAr, email, status, createdAt]
+      properties:
+        id: { type: integer }
+        employeeNumber: { type: string }
+        fullName: { type: string }
+        fullNameAr: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        departmentId: { type: ["integer", "null"] }
+        departmentName: { type: ["string", "null"] }
+        departmentNameAr: { type: ["string", "null"] }
+        jobTitleId: { type: ["integer", "null"] }
+        jobTitleName: { type: ["string", "null"] }
+        branchId: { type: ["integer", "null"] }
+        branchName: { type: ["string", "null"] }
+        managerId: { type: ["integer", "null"] }
+        managerName: { type: ["string", "null"] }
+        hireDate: { type: ["string", "null"], format: date }
+        status: { type: string }
+        qualifications: { type: ["string", "null"] }
+        licenses: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    CreateEmployeeBody:
+      type: object
+      required: [employeeNumber, fullName, fullNameAr, email]
+      properties:
+        employeeNumber: { type: string }
+        fullName: { type: string }
+        fullNameAr: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        departmentId: { type: ["integer", "null"] }
+        jobTitleId: { type: ["integer", "null"] }
+        branchId: { type: ["integer", "null"] }
+        managerId: { type: ["integer", "null"] }
+        hireDate: { type: ["string", "null"], format: date }
+        qualifications: { type: ["string", "null"] }
+        licenses: { type: ["string", "null"] }
+        status: { type: ["string", "null"] }
+    UpdateEmployeeBody:
+      type: object
+      properties:
+        employeeNumber: { type: ["string", "null"] }
+        fullName: { type: ["string", "null"] }
+        fullNameAr: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        departmentId: { type: ["integer", "null"] }
+        jobTitleId: { type: ["integer", "null"] }
+        branchId: { type: ["integer", "null"] }
+        managerId: { type: ["integer", "null"] }
+        hireDate: { type: ["string", "null"], format: date }
+        qualifications: { type: ["string", "null"] }
+        licenses: { type: ["string", "null"] }
+        status: { type: ["string", "null"] }
+    EmployeeProfile:
+      type: object
+      required: [employee, trainingPlans, exams, competencies, certificates, auditLogs]
+      properties:
+        employee: { $ref: "#/components/schemas/Employee" }
+        trainingPlans: { type: array, items: { $ref: "#/components/schemas/TrainingPlan" } }
+        exams: { type: array, items: { $ref: "#/components/schemas/ExamAttempt" } }
+        competencies: { type: array, items: { $ref: "#/components/schemas/Competency" } }
+        certificates: { type: array, items: { $ref: "#/components/schemas/Certificate" } }
+        auditLogs: { type: array, items: { $ref: "#/components/schemas/AuditLog" } }
+
+    TrainingPlan:
+      type: object
+      required: [id, name, nameAr, trainingType, isMandatory, requiresExam, requiresCompetency, issuesCertificate, status, startDate, endDate, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: string }
+        trainingType: { type: string }
+        departmentId: { type: ["integer", "null"] }
+        departmentName: { type: ["string", "null"] }
+        isMandatory: { type: boolean }
+        validityMonths: { type: ["integer", "null"] }
+        requiresExam: { type: boolean }
+        requiresCompetency: { type: boolean }
+        issuesCertificate: { type: boolean }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        status: { type: string }
+        description: { type: ["string", "null"] }
+        learningOutcomes: { type: ["string", "null"] }
+        targetEmployeeIds: { type: array, items: { type: integer } }
+        checklist: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    CreateTrainingPlanBody:
+      type: object
+      required: [name, nameAr, trainingType, startDate, endDate]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        trainingType: { type: string }
+        departmentId: { type: ["integer", "null"] }
+        isMandatory: { type: ["boolean", "null"] }
+        validityMonths: { type: ["integer", "null"] }
+        requiresExam: { type: ["boolean", "null"] }
+        requiresCompetency: { type: ["boolean", "null"] }
+        issuesCertificate: { type: ["boolean", "null"] }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        status: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        learningOutcomes: { type: ["string", "null"] }
+        targetEmployeeIds: { type: array, items: { type: integer } }
+        checklist: { type: ["string", "null"] }
+
+    TrainingSession:
+      type: object
+      required: [id, planId, planName, trainerName, sessionDate, location, status]
+      properties:
+        id: { type: integer }
+        planId: { type: integer }
+        planName: { type: string }
+        trainerName: { type: string }
+        sessionDate: { type: string, format: date-time }
+        location: { type: string }
+        notes: { type: ["string", "null"] }
+        status: { type: string }
+    TrainingSessionDetail:
+      type: object
+      required: [session, attendance]
+      properties:
+        session: { $ref: "#/components/schemas/TrainingSession" }
+        attendance: { type: array, items: { $ref: "#/components/schemas/Attendance" } }
+    Attendance:
+      type: object
+      required: [employeeId, employeeName, present]
+      properties:
+        employeeId: { type: integer }
+        employeeName: { type: string }
+        present: { type: boolean }
+    CreateTrainingSessionBody:
+      type: object
+      required: [planId, trainerName, sessionDate, location]
+      properties:
+        planId: { type: integer }
+        trainerName: { type: string }
+        sessionDate: { type: string, format: date-time }
+        location: { type: string }
+        notes: { type: ["string", "null"] }
+        status: { type: ["string", "null"] }
+    RecordAttendanceBody:
+      type: object
+      required: [attendance]
+      properties:
+        attendance:
+          type: array
+          items:
+            type: object
+            required: [employeeId, present]
+            properties:
+              employeeId: { type: integer }
+              present: { type: boolean }
+
+    Exam:
+      type: object
+      required: [id, title, planId, durationMinutes, passingScore, attemptsAllowed, createdAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        planId: { type: integer }
+        planName: { type: string }
+        durationMinutes: { type: integer }
+        passingScore: { type: number }
+        attemptsAllowed: { type: integer }
+        createdAt: { type: string, format: date-time }
+    ExamQuestion:
+      type: object
+      required: [id, text, kind, options]
+      properties:
+        id: { type: integer }
+        text: { type: string }
+        kind: { type: string }
+        options: { type: array, items: { type: string } }
+        correctIndex: { type: ["integer", "null"] }
+    ExamDetail:
+      type: object
+      required: [exam, questions]
+      properties:
+        exam: { $ref: "#/components/schemas/Exam" }
+        questions: { type: array, items: { $ref: "#/components/schemas/ExamQuestion" } }
+    CreateExamBody:
+      type: object
+      required: [title, planId, durationMinutes, passingScore, attemptsAllowed, questions]
+      properties:
+        title: { type: string }
+        planId: { type: integer }
+        durationMinutes: { type: integer }
+        passingScore: { type: number }
+        attemptsAllowed: { type: integer }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [text, kind, options, correctIndex]
+            properties:
+              text: { type: string }
+              kind: { type: string }
+              options: { type: array, items: { type: string } }
+              correctIndex: { type: integer }
+    SubmitExamBody:
+      type: object
+      required: [employeeId, answers]
+      properties:
+        employeeId: { type: integer }
+        answers:
+          type: array
+          items:
+            type: object
+            required: [questionId, selectedIndex]
+            properties:
+              questionId: { type: integer }
+              selectedIndex: { type: integer }
+    ExamAttempt:
+      type: object
+      required: [id, examId, examTitle, employeeId, employeeName, score, passed, startedAt, finishedAt]
+      properties:
+        id: { type: integer }
+        examId: { type: integer }
+        examTitle: { type: string }
+        employeeId: { type: integer }
+        employeeName: { type: string }
+        score: { type: number }
+        passed: { type: boolean }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time }
+
+    Competency:
+      type: object
+      required: [id, employeeId, employeeName, planId, planName, assessorName, method, overallResult, status, assessmentDate, createdAt]
+      properties:
+        id: { type: integer }
+        employeeId: { type: integer }
+        employeeName: { type: string }
+        planId: { type: integer }
+        planName: { type: string }
+        assessorName: { type: string }
+        method: { type: string }
+        overallResult: { type: string }
+        status: { type: string }
+        assessmentDate: { type: string, format: date }
+        nextAssessmentDate: { type: ["string", "null"], format: date }
+        notes: { type: ["string", "null"] }
+        actionPlan: { type: ["string", "null"] }
+        criteria: { type: array, items: { $ref: "#/components/schemas/CompetencyCriterion" } }
+        createdAt: { type: string, format: date-time }
+    CompetencyCriterion:
+      type: object
+      required: [name, result]
+      properties:
+        name: { type: string }
+        result: { type: string }
+        notes: { type: ["string", "null"] }
+    CreateCompetencyBody:
+      type: object
+      required: [employeeId, planId, assessorName, method, assessmentDate, criteria, overallResult]
+      properties:
+        employeeId: { type: integer }
+        planId: { type: integer }
+        assessorName: { type: string }
+        method: { type: string }
+        assessmentDate: { type: string, format: date }
+        nextAssessmentDate: { type: ["string", "null"], format: date }
+        notes: { type: ["string", "null"] }
+        actionPlan: { type: ["string", "null"] }
+        overallResult: { type: string }
+        criteria:
+          type: array
+          items:
+            type: object
+            required: [name, result]
+            properties:
+              name: { type: string }
+              result: { type: string }
+              notes: { type: ["string", "null"] }
+    UpdateCompetencyBody:
+      type: object
+      properties:
+        overallResult: { type: ["string", "null"] }
+        status: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        actionPlan: { type: ["string", "null"] }
+        nextAssessmentDate: { type: ["string", "null"], format: date }
+
+    Certificate:
+      type: object
+      required: [id, certificateNumber, employeeId, employeeName, planId, planName, issuedAt, issuedBy, qrToken]
+      properties:
+        id: { type: integer }
+        certificateNumber: { type: string }
+        employeeId: { type: integer }
+        employeeName: { type: string }
+        employeeNameAr: { type: string }
+        planId: { type: integer }
+        planName: { type: string }
+        planNameAr: { type: string }
+        departmentName: { type: ["string", "null"] }
+        trainerName: { type: ["string", "null"] }
+        approvedBy: { type: ["string", "null"] }
+        issuedAt: { type: string, format: date-time }
+        expiresAt: { type: ["string", "null"], format: date-time }
+        issuedBy: { type: string }
+        qrToken: { type: string }
+    IssueCertificateBody:
+      type: object
+      required: [employeeId, planId]
+      properties:
+        employeeId: { type: integer }
+        planId: { type: integer }
+        trainerName: { type: ["string", "null"] }
+        approvedBy: { type: ["string", "null"] }
+
+    Notification:
+      type: object
+      required: [id, kind, title, body, read, createdAt]
+      properties:
+        id: { type: integer }
+        kind: { type: string }
+        title: { type: string }
+        body: { type: string }
+        read: { type: boolean }
+        targetUserId: { type: ["integer", "null"] }
+        link: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    AuditLog:
+      type: object
+      required: [id, userId, userName, action, module, createdAt]
+      properties:
+        id: { type: integer }
+        userId: { type: ["integer", "null"] }
+        userName: { type: string }
+        action: { type: string }
+        module: { type: string }
+        entityId: { type: ["integer", "null"] }
+        ipAddress: { type: ["string", "null"] }
+        oldData: { type: ["string", "null"] }
+        newData: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    Settings:
+      type: object
+      required: [labName, labNameAr, defaultCompetencyValidityMonths, defaultPassingScore]
+      properties:
+        labName: { type: string }
+        labNameAr: { type: string }
+        logoUrl: { type: ["string", "null"] }
+        defaultCompetencyValidityMonths: { type: integer }
+        defaultPassingScore: { type: number }
+        emailNotificationsEnabled: { type: boolean }
+    UpdateSettingsBody:
+      type: object
+      properties:
+        labName: { type: ["string", "null"] }
+        labNameAr: { type: ["string", "null"] }
+        logoUrl: { type: ["string", "null"] }
+        defaultCompetencyValidityMonths: { type: ["integer", "null"] }
+        defaultPassingScore: { type: ["number", "null"] }
+        emailNotificationsEnabled: { type: ["boolean", "null"] }
+
+    User:
+      type: object
+      required: [id, email, fullName, role, active, createdAt]
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        fullName: { type: string }
+        role: { type: string }
+        active: { type: boolean }
+        employeeId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+    CreateUserBody:
+      type: object
+      required: [email, fullName, role, password]
+      properties:
+        email: { type: string }
+        fullName: { type: string }
+        role: { type: string }
+        password: { type: string }
+        employeeId: { type: ["integer", "null"] }
+    UpdateUserBody:
+      type: object
+      properties:
+        fullName: { type: ["string", "null"] }
+        role: { type: ["string", "null"] }
+        active: { type: ["boolean", "null"] }
+        password: { type: ["string", "null"] }
+
+    EmployeeTrainingReport:
+      type: object
+      required: [employeeId, employeeName, departmentName, plansAssigned, plansCompleted, certificatesEarned]
+      properties:
+        employeeId: { type: integer }
+        employeeName: { type: string }
+        departmentName: { type: string }
+        plansAssigned: { type: integer }
+        plansCompleted: { type: integer }
+        certificatesEarned: { type: integer }

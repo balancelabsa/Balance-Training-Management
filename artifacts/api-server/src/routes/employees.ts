@@ -1,0 +1,244 @@
+import { Router, type IRouter } from "express";
+import { eq, and, ilike, or, desc, sql } from "drizzle-orm";
+import {
+  db,
+  employeesTable,
+  departmentsTable,
+  jobTitlesTable,
+  branchesTable,
+  trainingPlansTable,
+  examAttemptsTable,
+  examsTable,
+  competenciesTable,
+  certificatesTable,
+  auditLogsTable,
+} from "@workspace/db";
+import {
+  ListEmployeesResponse,
+  CreateEmployeeBody,
+  UpdateEmployeeBody,
+  GetEmployeeParams,
+  GetEmployeeResponse,
+  GetEmployeeProfileResponse,
+} from "@workspace/api-zod";
+import { audit } from "../lib/audit";
+
+const router: IRouter = Router();
+
+const employeeSelect = {
+  id: employeesTable.id,
+  employeeNumber: employeesTable.employeeNumber,
+  fullName: employeesTable.fullName,
+  fullNameAr: employeesTable.fullNameAr,
+  email: employeesTable.email,
+  phone: employeesTable.phone,
+  departmentId: employeesTable.departmentId,
+  departmentName: departmentsTable.name,
+  departmentNameAr: departmentsTable.nameAr,
+  jobTitleId: employeesTable.jobTitleId,
+  jobTitleName: jobTitlesTable.name,
+  branchId: employeesTable.branchId,
+  branchName: branchesTable.name,
+  managerId: employeesTable.managerId,
+  managerName: sql<string | null>`null`.as("managerName"),
+  hireDate: employeesTable.hireDate,
+  status: employeesTable.status,
+  qualifications: employeesTable.qualifications,
+  licenses: employeesTable.licenses,
+  createdAt: employeesTable.createdAt,
+};
+
+router.get("/employees", async (req, res): Promise<void> => {
+  const search = typeof req.query.search === "string" ? req.query.search : undefined;
+  const departmentId = req.query.departmentId ? Number(req.query.departmentId) : undefined;
+  const status = typeof req.query.status === "string" ? req.query.status : undefined;
+  const where = and(
+    departmentId ? eq(employeesTable.departmentId, departmentId) : undefined,
+    status ? eq(employeesTable.status, status) : undefined,
+    search
+      ? or(
+          ilike(employeesTable.fullName, `%${search}%`),
+          ilike(employeesTable.fullNameAr, `%${search}%`),
+          ilike(employeesTable.employeeNumber, `%${search}%`),
+          ilike(employeesTable.email, `%${search}%`),
+        )
+      : undefined,
+  );
+  const rows = await db
+    .select(employeeSelect)
+    .from(employeesTable)
+    .leftJoin(departmentsTable, eq(employeesTable.departmentId, departmentsTable.id))
+    .leftJoin(jobTitlesTable, eq(employeesTable.jobTitleId, jobTitlesTable.id))
+    .leftJoin(branchesTable, eq(employeesTable.branchId, branchesTable.id))
+    .where(where)
+    .orderBy(employeesTable.id);
+  res.json(ListEmployeesResponse.parse(rows));
+});
+
+router.post("/employees", async (req, res): Promise<void> => {
+  const p = CreateEmployeeBody.safeParse(req.body);
+  if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
+  const [row] = await db.insert(employeesTable).values(p.data as any).returning();
+  await audit(req, "employees", "create", row.id, null, row);
+  res.status(201).json(await fetchEmployee(row.id));
+});
+
+router.get("/employees/:id", async (req, res): Promise<void> => {
+  const params = GetEmployeeParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
+  const emp = await fetchEmployee(params.data.id);
+  if (!emp) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(GetEmployeeResponse.parse(emp));
+});
+
+router.patch("/employees/:id", async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const p = UpdateEmployeeBody.safeParse(req.body);
+  if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
+  const cleaned = Object.fromEntries(
+    Object.entries(p.data).filter(([, v]) => v !== null && v !== undefined),
+  );
+  const [row] = await db.update(employeesTable).set(cleaned as any).where(eq(employeesTable.id, id)).returning();
+  if (!row) { res.status(404).json({ error: "Not found" }); return; }
+  await audit(req, "employees", "update", id, null, row);
+  res.json(await fetchEmployee(id));
+});
+
+router.delete("/employees/:id", async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  await db.delete(employeesTable).where(eq(employeesTable.id, id));
+  await audit(req, "employees", "delete", id);
+  res.status(204).end();
+});
+
+router.get("/employees/:id/profile", async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const employee = await fetchEmployee(id);
+  if (!employee) { res.status(404).json({ error: "Not found" }); return; }
+
+  const targetExpr = sql`${trainingPlansTable.targetEmployeeIds} @> ${JSON.stringify([id])}::jsonb`;
+  const trainingPlans = await db
+    .select({
+      id: trainingPlansTable.id,
+      name: trainingPlansTable.name,
+      nameAr: trainingPlansTable.nameAr,
+      trainingType: trainingPlansTable.trainingType,
+      departmentId: trainingPlansTable.departmentId,
+      departmentName: departmentsTable.name,
+      isMandatory: trainingPlansTable.isMandatory,
+      validityMonths: trainingPlansTable.validityMonths,
+      requiresExam: trainingPlansTable.requiresExam,
+      requiresCompetency: trainingPlansTable.requiresCompetency,
+      issuesCertificate: trainingPlansTable.issuesCertificate,
+      startDate: trainingPlansTable.startDate,
+      endDate: trainingPlansTable.endDate,
+      status: trainingPlansTable.status,
+      description: trainingPlansTable.description,
+      learningOutcomes: trainingPlansTable.learningOutcomes,
+      targetEmployeeIds: trainingPlansTable.targetEmployeeIds,
+      checklist: trainingPlansTable.checklist,
+      createdAt: trainingPlansTable.createdAt,
+    })
+    .from(trainingPlansTable)
+    .leftJoin(departmentsTable, eq(trainingPlansTable.departmentId, departmentsTable.id))
+    .where(targetExpr);
+
+  const examsRaw = await db
+    .select({
+      id: examAttemptsTable.id,
+      examId: examAttemptsTable.examId,
+      examTitle: examsTable.title,
+      employeeId: examAttemptsTable.employeeId,
+      employeeName: employeesTable.fullName,
+      score: examAttemptsTable.score,
+      passed: examAttemptsTable.passed,
+      startedAt: examAttemptsTable.startedAt,
+      finishedAt: examAttemptsTable.finishedAt,
+    })
+    .from(examAttemptsTable)
+    .innerJoin(examsTable, eq(examAttemptsTable.examId, examsTable.id))
+    .innerJoin(employeesTable, eq(examAttemptsTable.employeeId, employeesTable.id))
+    .where(eq(examAttemptsTable.employeeId, id))
+    .orderBy(desc(examAttemptsTable.finishedAt));
+  const exams = examsRaw.map((e) => ({ ...e, score: Number(e.score) }));
+
+  const competencies = await db
+    .select({
+      id: competenciesTable.id,
+      employeeId: competenciesTable.employeeId,
+      employeeName: employeesTable.fullName,
+      planId: competenciesTable.planId,
+      planName: trainingPlansTable.name,
+      assessorName: competenciesTable.assessorName,
+      method: competenciesTable.method,
+      overallResult: competenciesTable.overallResult,
+      status: competenciesTable.status,
+      assessmentDate: competenciesTable.assessmentDate,
+      nextAssessmentDate: competenciesTable.nextAssessmentDate,
+      notes: competenciesTable.notes,
+      actionPlan: competenciesTable.actionPlan,
+      criteria: competenciesTable.criteria,
+      createdAt: competenciesTable.createdAt,
+    })
+    .from(competenciesTable)
+    .innerJoin(employeesTable, eq(competenciesTable.employeeId, employeesTable.id))
+    .innerJoin(trainingPlansTable, eq(competenciesTable.planId, trainingPlansTable.id))
+    .where(eq(competenciesTable.employeeId, id))
+    .orderBy(desc(competenciesTable.createdAt));
+
+  const certificates = await db
+    .select({
+      id: certificatesTable.id,
+      certificateNumber: certificatesTable.certificateNumber,
+      employeeId: certificatesTable.employeeId,
+      employeeName: employeesTable.fullName,
+      employeeNameAr: employeesTable.fullNameAr,
+      planId: certificatesTable.planId,
+      planName: trainingPlansTable.name,
+      planNameAr: trainingPlansTable.nameAr,
+      departmentName: departmentsTable.name,
+      trainerName: certificatesTable.trainerName,
+      approvedBy: certificatesTable.approvedBy,
+      issuedAt: certificatesTable.issuedAt,
+      expiresAt: certificatesTable.expiresAt,
+      issuedBy: certificatesTable.issuedBy,
+      qrToken: certificatesTable.qrToken,
+    })
+    .from(certificatesTable)
+    .innerJoin(employeesTable, eq(certificatesTable.employeeId, employeesTable.id))
+    .innerJoin(trainingPlansTable, eq(certificatesTable.planId, trainingPlansTable.id))
+    .leftJoin(departmentsTable, eq(trainingPlansTable.departmentId, departmentsTable.id))
+    .where(eq(certificatesTable.employeeId, id))
+    .orderBy(desc(certificatesTable.issuedAt));
+
+  const auditLogs = await db
+    .select()
+    .from(auditLogsTable)
+    .where(and(eq(auditLogsTable.module, "employees"), eq(auditLogsTable.entityId, id)))
+    .orderBy(desc(auditLogsTable.createdAt))
+    .limit(50);
+
+  res.json(
+    GetEmployeeProfileResponse.parse({
+      employee,
+      trainingPlans,
+      exams,
+      competencies,
+      certificates,
+      auditLogs,
+    }),
+  );
+});
+
+async function fetchEmployee(id: number) {
+  const [row] = await db
+    .select(employeeSelect)
+    .from(employeesTable)
+    .leftJoin(departmentsTable, eq(employeesTable.departmentId, departmentsTable.id))
+    .leftJoin(jobTitlesTable, eq(employeesTable.jobTitleId, jobTitlesTable.id))
+    .leftJoin(branchesTable, eq(employeesTable.branchId, branchesTable.id))
+    .where(eq(employeesTable.id, id));
+  return row ?? null;
+}
+
+export default router;

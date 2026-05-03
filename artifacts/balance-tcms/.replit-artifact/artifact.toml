@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Balance Training & Competency Management"
+version = "1.0.0"
+id = "artifacts/balance-tcms"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18842
+
+[services.development]
+run = "pnpm --filter @workspace/balance-tcms run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/balance-tcms", "run", "build" ]
+publicDir = "artifacts/balance-tcms/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18842"
+BASE_PATH = "/"
