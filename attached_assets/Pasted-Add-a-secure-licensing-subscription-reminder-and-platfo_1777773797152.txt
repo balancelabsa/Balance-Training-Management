@@ -1,0 +1,304 @@
+Add a secure licensing, subscription reminder, and platform owner control module to the current system.
+
+Do not rebuild from scratch.
+Do not remove existing features.
+Implement this carefully and securely.
+
+Goal:
+Add a special Platform Owner / Developer control area that manages system subscription status, renewal reminders, grace period, and full system lock/unlock.
+
+Important security rule:
+Do not hardcode developer credentials directly in source code.
+Use environment variables and secure password hashing.
+Never store plain-text passwords.
+
+1. Platform Owner account:
+Create a special system-level account called Platform Owner / Developer.
+
+Initial owner data must be loaded from environment variables only:
+
+PLATFORM_OWNER_EMAIL=abdulatefalameer@gmail.com
+PLATFORM_OWNER_USERNAME=Abdulatif7
+PLATFORM_OWNER_NAME=Abdulatif Alameer
+PLATFORM_OWNER_INITIAL_PASSWORD=777071703
+
+Security requirements:
+- Hash the password using bcrypt or a strong password hashing method.
+- Force password change on first login if possible.
+- Do not show this user in normal Users Management screens.
+- Do not allow normal admins to edit, delete, disable, or view this account.
+- Show this account only inside a protected Platform Owner Settings page.
+- Only Platform Owner can access full licensing settings.
+- Add audit logs for all Platform Owner actions.
+- Do not expose owner credentials in frontend, logs, GitHub, backups, or API responses.
+
+2. Platform Owner permissions:
+The Platform Owner can see and control everything in the system, including:
+- All projects.
+- All users.
+- Admin settings.
+- AI settings.
+- GitHub settings.
+- Secrets settings.
+- Jobs.
+- Backups.
+- Logs.
+- License/subscription status.
+- System lock/unlock.
+- Renewal period settings.
+- Payment reminder settings.
+
+3. Subscription / License settings screen:
+Add a screen visible only to Platform Owner.
+
+Fields:
+- subscription status:
+  - Active
+  - Payment Due
+  - Grace Period
+  - Locked
+  - Suspended
+- current subscription start date
+- current subscription end date
+- renewal duration in days/months
+- reminder starts before expiry in days
+- grace period after expiry in days
+- payment due message Arabic
+- payment due message English
+- admin banner message Arabic
+- admin banner message English
+- lock reason
+- last renewed by
+- last renewed at
+- next reminder date
+
+Actions:
+- Activate subscription
+- Extend subscription
+- Set renewal end date
+- Start grace period
+- Lock system now
+- Unlock system
+- Send reminder email now
+- Save reminder settings
+
+4. Admin payment reminder banner:
+Show a fixed subscription reminder banner at the top of the screen for Admin users only.
+
+Requirements:
+- Banner appears when subscription is near expiry based on reminder settings.
+- Banner appears when payment is due.
+- Banner appears every time admin logs in until subscription is renewed.
+- Admin can close the banner temporarily.
+- Closing only hides it for the current session or limited time.
+- Banner must reappear on next login until Platform Owner renews the subscription.
+- Banner must support Arabic and English.
+- Banner must not appear for normal users unless configured.
+- Banner should show:
+  - subscription status
+  - expiry date
+  - payment due message
+  - contact/developer email if needed
+
+5. Recurring email reminders:
+Add a Subscription Email Reminder screen visible only to Platform Owner.
+
+Requirements:
+- Configure reminder recipients.
+- Default recipient can be Admin email.
+- Allow adding multiple emails.
+- Configure reminder frequency:
+  - daily
+  - every 3 days
+  - weekly
+  - custom days
+- Configure reminder start before expiry.
+- Configure grace-period reminder.
+- Configure locked-system notification.
+- Add Send Test Email button.
+- Add Send Reminder Now button.
+- Use existing SMTP/email settings if available.
+- If SMTP is missing, show clear configuration error.
+- Save email sending logs:
+  - recipient
+  - date/time
+  - status
+  - error if failed
+- Do not expose SMTP password in UI or logs.
+
+6. System lock behavior:
+If subscription expires and grace period ends, automatically lock the system.
+
+When locked:
+- Normal users cannot login.
+- Admin users cannot login.
+- Existing sessions for normal users/admins must be invalidated or blocked.
+- All protected pages must redirect to a locked system page.
+- Background jobs should be stopped safely if required.
+- New commands/builds/previews should not start.
+- Git actions should not start.
+- AI actions should not start.
+- API endpoints must reject requests except:
+  - Platform Owner login
+  - Platform Owner unlock endpoints
+  - health check endpoint if needed
+
+Locked screen:
+- Show Arabic/English message:
+  “System is temporarily locked due to subscription/payment status. Please contact the system owner.”
+- Do not expose internal details.
+- Do not show developer settings to normal users.
+
+7. Platform Owner unlock:
+Only Platform Owner can unlock the system.
+
+Requirements:
+- Platform Owner can login even when system is locked.
+- After login, show only the Platform Owner licensing page.
+- Platform Owner can:
+  - extend subscription
+  - set new expiry date
+  - unlock system
+  - save renewal settings
+- After unlock, all users can login again normally.
+- Add audit log:
+  - locked by
+  - unlocked by
+  - lock reason
+  - unlock time
+  - new expiry date
+
+8. Stronger anti-bypass design:
+Implement licensing as strongly as possible, but be honest in README that no local-only protection is impossible to bypass if someone controls the source code and server.
+
+Add support for external license validation if possible:
+- LICENSE_SERVER_URL
+- LICENSE_PUBLIC_KEY
+- LICENSE_CLIENT_ID
+- LICENSE_KEY
+
+Recommended design:
+- System checks signed license token from license server.
+- License token includes:
+  - client ID
+  - expiry date
+  - allowed domain
+  - allowed environment
+  - status
+  - signature
+- Verify signature server-side using public key.
+- Cache last valid license locally.
+- If license server is unavailable, allow configured offline grace period.
+- If license is expired or invalid, lock the system.
+- Do not rely only on frontend checks.
+- All checks must happen in backend middleware.
+
+9. Backend middleware:
+Add subscription/license middleware.
+
+Requirements:
+- Runs before protected API routes.
+- Allows Platform Owner routes even when locked.
+- Allows login route for Platform Owner.
+- Blocks normal users/admins when locked.
+- Checks subscription status and expiry.
+- Automatically changes status to Payment Due, Grace Period, or Locked based on dates.
+- Adds clear safe error codes:
+  - SUBSCRIPTION_EXPIRING
+  - PAYMENT_DUE
+  - GRACE_PERIOD
+  - SYSTEM_LOCKED
+
+10. Audit log:
+Add audit entries for:
+- subscription settings changed
+- reminder settings changed
+- reminder email sent
+- reminder email failed
+- system locked automatically
+- system locked manually
+- system unlocked
+- subscription extended
+- owner login
+- failed owner login
+- license validation failed
+- license validation succeeded
+
+Audit log must include:
+- user
+- timestamp
+- action
+- status
+- IP if available
+- safe details only
+- no passwords
+- no secrets
+
+11. UI requirements:
+Add Platform Owner sidebar section visible only to Platform Owner:
+- License / Subscription
+- Email Reminders
+- System Lock
+- License Validation
+- Audit Log
+
+Support Arabic and English:
+- Arabic default
+- RTL for Arabic
+- LTR for English
+- Translate all new screens, buttons, banners, messages, and errors.
+
+12. Environment variables:
+Update .env.example:
+
+PLATFORM_OWNER_EMAIL=abdulatefalameer@gmail.com
+PLATFORM_OWNER_USERNAME=Abdulatif7
+PLATFORM_OWNER_NAME=Abdulatif Alameer
+PLATFORM_OWNER_INITIAL_PASSWORD=change_me_immediately
+
+LICENSE_SERVER_URL=
+LICENSE_PUBLIC_KEY=
+LICENSE_CLIENT_ID=
+LICENSE_KEY=
+LICENSE_OFFLINE_GRACE_DAYS=3
+
+SMTP_HOST=
+SMTP_PORT=
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+
+13. Backup security:
+When exporting backups:
+- Do not include Platform Owner password hash unless full encrypted system backup is selected.
+- Do not include SMTP password.
+- Do not include AI API keys.
+- Do not include GitHub tokens.
+- Do not include license private data.
+- Include non-secret subscription settings if needed.
+
+14. Testing:
+After implementation, test:
+- Normal admin can see payment reminder banner.
+- Admin can close banner, but it returns on next login.
+- Platform Owner can access hidden licensing settings.
+- Platform Owner does not appear in normal users list.
+- Subscription near expiry shows banner.
+- Expired subscription enters grace period.
+- After grace period, system locks.
+- Normal users/admins cannot login when locked.
+- Platform Owner can login when locked.
+- Platform Owner can unlock and extend subscription.
+- Audit logs are created.
+- Reminder email can be sent.
+- Secrets are not exposed in logs.
+- Build/typecheck passes.
+
+Important:
+- Do not ask questions.
+- Implement directly.
+- Do not hardcode passwords in source code.
+- Do not expose Platform Owner account in normal user management.
+- Do not make lock/unlock only frontend-based.
+- Enforce lock/unlock in backend middleware.
+- Keep all existing features working.

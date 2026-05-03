@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { useVerifyCertificate, getVerifyCertificateQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,12 +10,20 @@ export default function Verify() {
   const { data, isLoading, error } = useVerifyCertificate(code, {
     query: { enabled: !!code, queryKey: getVerifyCertificateQueryKey(code), retry: false },
   });
+  const [branding, setBranding] = useState<{ labName: string | null; labNameAr: string | null; logoUrl: string | null } | null>(null);
+  useEffect(() => {
+    void fetch("/api/branding").then((r) => (r.ok ? r.json() : null)).then((b) => b && setBranding(b));
+  }, []);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
       <Card className="max-w-xl w-full">
-        <CardHeader>
-          <CardTitle>Certificate Verification</CardTitle>
+        <CardHeader className="flex flex-row items-center gap-3">
+          {branding?.logoUrl && <img src={branding.logoUrl} alt="logo" className="h-10 w-auto object-contain" />}
+          <div>
+            <CardTitle>Certificate Verification</CardTitle>
+            {branding?.labName && <p className="text-xs text-muted-foreground mt-0.5">{branding.labName}</p>}
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (

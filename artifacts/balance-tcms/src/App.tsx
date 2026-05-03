@@ -16,6 +16,7 @@ import TrainingSessions from "@/pages/training-sessions";
 import Exams from "@/pages/exams";
 import Competencies from "@/pages/competencies";
 import Certificates from "@/pages/certificates";
+import CertificateView from "@/pages/certificate-view";
 import Settings from "@/pages/settings";
 import Verify from "@/pages/verify";
 import VideoLibrary from "@/pages/video-library";
@@ -73,6 +74,7 @@ function ProtectedRoutes() {
         <Route path="/exams" component={Exams} />
         <Route path="/competencies" component={Competencies} />
         <Route path="/certificates" component={Certificates} />
+        <Route path="/certificates/:id" component={CertificateView} />
         <Route path="/video-library" component={VideoLibrary} />
         <Route path="/my-videos" component={MyVideos} />
         <Route path="/video-compliance" component={VideoCompliance} />

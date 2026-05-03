@@ -18,6 +18,7 @@ import usersRouter from "./users";
 import reportsRouter from "./reports";
 import videosRouter from "./videos";
 import extensionsRouter from "./extensions";
+import brandingRouter from "./branding";
 import { attachUser, requireAuth } from "../middlewares/auth";
 
 const router: IRouter = Router();
@@ -28,6 +29,9 @@ router.use(authRouter);
 
 // Public certificate verification — anyone can call
 router.use(publicCertificatesRouter);
+
+// Branding GET is public (logo on login/verify pages); PATCH/upload guarded inside the router
+router.use(brandingRouter);
 
 // Everything below requires auth
 router.use(requireAuth);
