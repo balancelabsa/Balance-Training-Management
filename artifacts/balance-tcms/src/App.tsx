@@ -21,6 +21,16 @@ import Verify from "@/pages/verify";
 import VideoLibrary from "@/pages/video-library";
 import MyVideos from "@/pages/my-videos";
 import VideoCompliance from "@/pages/video-compliance";
+import Sops from "@/pages/sops";
+import MySops from "@/pages/my-sops";
+import CompetencyMatrix from "@/pages/competency-matrix";
+import GapAnalysis from "@/pages/gap-analysis";
+import AuthorizedTasks from "@/pages/authorized-tasks";
+import Onboarding from "@/pages/onboarding";
+import Knowledge from "@/pages/knowledge";
+import Corrective from "@/pages/corrective";
+import Effectiveness from "@/pages/effectiveness";
+import Notifications from "@/pages/notifications";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -66,6 +76,16 @@ function ProtectedRoutes() {
         <Route path="/video-library" component={VideoLibrary} />
         <Route path="/my-videos" component={MyVideos} />
         <Route path="/video-compliance" component={VideoCompliance} />
+        <Route path="/sops" component={Sops} />
+        <Route path="/my-sops" component={MySops} />
+        <Route path="/competency-matrix" component={CompetencyMatrix} />
+        <Route path="/gap-analysis" component={GapAnalysis} />
+        <Route path="/authorized-tasks" component={AuthorizedTasks} />
+        <Route path="/onboarding" component={Onboarding} />
+        <Route path="/knowledge" component={Knowledge} />
+        <Route path="/corrective" component={Corrective} />
+        <Route path="/effectiveness" component={Effectiveness} />
+        <Route path="/notifications" component={Notifications} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>

@@ -70,11 +70,14 @@ export const trainingPlansTable = pgTable("training_plans", {
   name: text("name").notNull(),
   nameAr: text("name_ar").notNull(),
   trainingType: text("training_type").notNull(),
+  riskLevel: text("risk_level").notNull().default("Low"),
   departmentId: integer("department_id"),
   isMandatory: boolean("is_mandatory").notNull().default(false),
   validityMonths: integer("validity_months"),
+  requiresSopAck: boolean("requires_sop_ack").notNull().default(false),
   requiresExam: boolean("requires_exam").notNull().default(false),
   requiresCompetency: boolean("requires_competency").notNull().default(false),
+  requiresApproval: boolean("requires_approval").notNull().default(false),
   issuesCertificate: boolean("issues_certificate").notNull().default(false),
   startDate: date("start_date").notNull(),
   endDate: date("end_date").notNull(),
@@ -222,6 +225,180 @@ export const auditLogsTable = pgTable("audit_logs", {
   oldData: text("old_data"),
   newData: text("new_data"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ===== SOP / Document Control =====
+export const sopDocumentsTable = pgTable("sop_documents", {
+  id: serial("id").primaryKey(),
+  documentNumber: text("document_number").notNull(),
+  titleEn: text("title_en").notNull(),
+  titleAr: text("title_ar").notNull(),
+  version: text("version").notNull().default("1.0"),
+  approvedDate: date("approved_date"),
+  effectiveDate: date("effective_date"),
+  nextReviewDate: date("next_review_date"),
+  departmentId: integer("department_id"),
+  jobTitleIds: jsonb("job_title_ids").$type<number[]>().notNull().default([]),
+  fileUrl: text("file_url"),
+  ownerName: text("owner_name"),
+  status: text("status").notNull().default("Active"),
+  signatureRequired: boolean("signature_required").notNull().default(true),
+  examRequired: boolean("exam_required").notNull().default(false),
+  retrainOnNewVersion: boolean("retrain_on_new_version").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sopAcknowledgmentsTable = pgTable("sop_acknowledgments", {
+  id: serial("id").primaryKey(),
+  sopId: integer("sop_id").notNull(),
+  employeeId: integer("employee_id").notNull(),
+  versionAcknowledged: text("version_acknowledged").notNull(),
+  signatureName: text("signature_name").notNull(),
+  signedAt: timestamp("signed_at", { withTimezone: true }),
+  ipAddress: text("ip_address"),
+  status: text("status").notNull().default("Pending"),
+  assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ===== Onboarding =====
+export const onboardingTemplatesTable = pgTable("onboarding_templates", {
+  id: serial("id").primaryKey(),
+  nameEn: text("name_en").notNull(),
+  nameAr: text("name_ar").notNull(),
+  departmentId: integer("department_id"),
+  jobTitleId: integer("job_title_id"),
+  items: jsonb("items").$type<Array<{
+    titleEn: string;
+    titleAr: string;
+    kind: string;
+    mandatory: boolean;
+    planId?: number | null;
+    sopId?: number | null;
+    days?: number;
+  }>>().notNull().default([]),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const employeeOnboardingTable = pgTable("employee_onboarding", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id").notNull(),
+  templateId: integer("template_id").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  status: text("status").notNull().default("InProgress"),
+  itemStates: jsonb("item_states").$type<Array<{
+    index: number;
+    status: string;
+    completedAt?: string | null;
+    notes?: string | null;
+  }>>().notNull().default([]),
+});
+
+// ===== Authorized Tasks / Scope of Practice =====
+export const authorizedTasksTable = pgTable("authorized_tasks", {
+  id: serial("id").primaryKey(),
+  nameEn: text("name_en").notNull(),
+  nameAr: text("name_ar").notNull(),
+  departmentId: integer("department_id"),
+  jobTitleIds: jsonb("job_title_ids").$type<number[]>().notNull().default([]),
+  riskLevel: text("risk_level").notNull().default("Medium"),
+  requiredPlanIds: jsonb("required_plan_ids").$type<number[]>().notNull().default([]),
+  requiredCompetencyPlanIds: jsonb("required_competency_plan_ids").$type<number[]>().notNull().default([]),
+  description: text("description"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const employeeTaskAuthorizationsTable = pgTable("employee_task_authorizations", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id").notNull(),
+  taskId: integer("task_id").notNull(),
+  status: text("status").notNull().default("PendingTraining"),
+  authorizedAt: timestamp("authorized_at", { withTimezone: true }),
+  authorizedBy: text("authorized_by"),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  suspendedBy: text("suspended_by"),
+  suspensionReason: text("suspension_reason"),
+  suspensionEndsAt: timestamp("suspension_ends_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  notes: text("notes"),
+});
+
+// ===== Corrective Retraining Triggers =====
+export const correctiveTriggersTable = pgTable("corrective_triggers", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id").notNull(),
+  reason: text("reason").notNull(),
+  riskLevel: text("risk_level").notNull().default("Medium"),
+  description: text("description"),
+  recommendedPlanId: integer("recommended_plan_id"),
+  recommendedExamId: integer("recommended_exam_id"),
+  responsibleUserId: integer("responsible_user_id"),
+  dueDate: date("due_date"),
+  actionRequired: text("action_required"),
+  executionStatus: text("execution_status").notNull().default("Open"),
+  qualityNotes: text("quality_notes"),
+  retrainingResult: text("retraining_result"),
+  attachments: jsonb("attachments").$type<Array<{ name: string; url: string }>>().notNull().default([]),
+  suspendedTaskId: integer("suspended_task_id"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+});
+
+// ===== Training Effectiveness Evaluation =====
+export const trainingEffectivenessTable = pgTable("training_effectiveness", {
+  id: serial("id").primaryKey(),
+  planId: integer("plan_id").notNull(),
+  employeeId: integer("employee_id").notNull(),
+  scheduledFor: date("scheduled_for"),
+  evaluatedAt: timestamp("evaluated_at", { withTimezone: true }),
+  evaluatorName: text("evaluator_name"),
+  errorsBefore: integer("errors_before"),
+  errorsAfter: integer("errors_after"),
+  nonconformities: integer("nonconformities"),
+  sopCompliance: text("sop_compliance"),
+  supervisorNotes: text("supervisor_notes"),
+  result: text("result"),
+  actionPlan: text("action_plan"),
+  status: text("status").notNull().default("Scheduled"),
+});
+
+// ===== Knowledge Library =====
+export const knowledgeAssetsTable = pgTable("knowledge_assets", {
+  id: serial("id").primaryKey(),
+  titleEn: text("title_en").notNull(),
+  titleAr: text("title_ar").notNull(),
+  assetType: text("asset_type").notNull(),
+  version: text("version").notNull().default("1.0"),
+  departmentId: integer("department_id"),
+  jobTitleIds: jsonb("job_title_ids").$type<number[]>().notNull().default([]),
+  approvedDate: date("approved_date"),
+  effectiveDate: date("effective_date"),
+  nextReviewDate: date("next_review_date"),
+  ownerName: text("owner_name"),
+  status: text("status").notNull().default("Active"),
+  fileUrl: text("file_url"),
+  isMandatory: boolean("is_mandatory").notNull().default(false),
+  signatureRequired: boolean("signature_required").notNull().default(false),
+  examRequired: boolean("exam_required").notNull().default(false),
+  linkedPlanIds: jsonb("linked_plan_ids").$type<number[]>().notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ===== Approvals (training final sign-off) =====
+export const trainingApprovalsTable = pgTable("training_approvals", {
+  id: serial("id").primaryKey(),
+  videoAssignmentId: integer("video_assignment_id"),
+  planId: integer("plan_id").notNull(),
+  employeeId: integer("employee_id").notNull(),
+  approverRole: text("approver_role").notNull(),
+  approverName: text("approver_name"),
+  decision: text("decision").notNull().default("Pending"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
 });
 
 export const settingsTable = pgTable("settings", {

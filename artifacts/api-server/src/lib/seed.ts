@@ -16,6 +16,11 @@ import {
   auditLogsTable,
   trainingVideosTable,
   videoAssignmentsTable,
+  sopDocumentsTable,
+  sopAcknowledgmentsTable,
+  onboardingTemplatesTable,
+  authorizedTasksTable,
+  knowledgeAssetsTable,
 } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import crypto from "node:crypto";
@@ -27,6 +32,7 @@ export async function seedIfEmpty(): Promise<void> {
   if (existing.length > 0) {
     logger.info("Seed skipped: users already exist");
     await seedVideosIfEmpty();
+    await seedExtensionsIfEmpty();
     return;
   }
   logger.info("Seeding initial data...");
@@ -577,4 +583,122 @@ export async function seedVideosIfEmpty(): Promise<void> {
     ]);
   }
   logger.info("Video seed complete.");
+}
+
+export async function seedExtensionsIfEmpty(): Promise<void> {
+  const existingSops = await db.select().from(sopDocumentsTable).limit(1);
+  if (existingSops.length > 0) { logger.info("Extensions seed skipped"); return; }
+
+  const employees = await db.select().from(employeesTable);
+  const departments = await db.select().from(departmentsTable);
+  const jobs = await db.select().from(jobTitlesTable);
+  const plans = await db.select().from(trainingPlansTable);
+  if (employees.length === 0) { logger.info("Extensions seed skipped: no employees"); return; }
+
+  // SOP Documents
+  const sops = await db.insert(sopDocumentsTable).values([
+    {
+      documentNumber: "SOP-HEM-001", titleEn: "Hematology — CBC Analyzer Operation",
+      titleAr: "تشغيل جهاز تعداد الدم الكامل", version: "2.1",
+      approvedDate: "2025-09-01", effectiveDate: "2025-09-15", nextReviewDate: "2026-09-15",
+      departmentId: departments[0]?.id ?? null, jobTitleIds: [jobs[0]?.id, jobs[1]?.id].filter(Boolean) as number[],
+      ownerName: "Dr. Khalid Al-Otaibi", fileUrl: "https://example.com/sop-cbc.pdf",
+      status: "Active", signatureRequired: true, examRequired: true, retrainOnNewVersion: true,
+    },
+    {
+      documentNumber: "SOP-MIC-014", titleEn: "Microbiology — Blood Culture Processing",
+      titleAr: "معالجة زراعة الدم", version: "1.3",
+      approvedDate: "2025-10-10", effectiveDate: "2025-10-20", nextReviewDate: "2027-10-20",
+      departmentId: departments[1]?.id ?? null, jobTitleIds: [],
+      ownerName: "Dr. Layla Al-Hamdan", fileUrl: "https://example.com/sop-blood-culture.pdf",
+      status: "Active", signatureRequired: true, examRequired: false, retrainOnNewVersion: true,
+    },
+    {
+      documentNumber: "POL-QMS-001", titleEn: "Quality Management Policy — ISO 15189",
+      titleAr: "سياسة إدارة الجودة - ISO 15189", version: "3.0",
+      approvedDate: "2025-06-01", effectiveDate: "2025-06-30", nextReviewDate: "2027-06-30",
+      departmentId: departments[5]?.id ?? null, jobTitleIds: [],
+      ownerName: "Dr. Layla Al-Hamdan", fileUrl: "https://example.com/qms-policy.pdf",
+      status: "Active", signatureRequired: true, examRequired: false, retrainOnNewVersion: true,
+    },
+  ]).returning();
+
+  // Pending acknowledgments for first 5 employees, mix Pending/Signed
+  for (const sop of sops) {
+    for (let i = 0; i < Math.min(6, employees.length); i++) {
+      await db.insert(sopAcknowledgmentsTable).values({
+        sopId: sop.id, employeeId: employees[i].id,
+        versionAcknowledged: sop.version,
+        signatureName: i % 2 === 0 ? employees[i].fullName : "",
+        status: i % 2 === 0 ? "Signed" : "Pending",
+        signedAt: i % 2 === 0 ? new Date() : null,
+      });
+    }
+  }
+
+  // Onboarding template
+  await db.insert(onboardingTemplatesTable).values([{
+    nameEn: "Lab Technologist Onboarding (90 days)",
+    nameAr: "برنامج تأهيل أخصائي المختبر (90 يوماً)",
+    departmentId: null, jobTitleId: jobs[0]?.id ?? null,
+    items: [
+      { titleEn: "Watch Lab Safety induction video", titleAr: "مشاهدة فيديو السلامة", kind: "Video", mandatory: true, days: 1 },
+      { titleEn: "Sign QMS Policy", titleAr: "توقيع سياسة الجودة", kind: "SOP", mandatory: true, days: 3 },
+      { titleEn: "Read Patient Identification SOP", titleAr: "قراءة SOP التعريف بالمريض", kind: "SOP", mandatory: true, days: 7 },
+      { titleEn: "Pass induction exam", titleAr: "اجتياز اختبار التأهيل", kind: "Exam", mandatory: true, days: 14 },
+      { titleEn: "Direct observation by supervisor", titleAr: "ملاحظة مباشرة من المشرف", kind: "Competency", mandatory: true, days: 30 },
+      { titleEn: "Final approval by Quality Manager", titleAr: "اعتماد نهائي من مدير الجودة", kind: "Approval", mandatory: true, days: 60 },
+    ],
+    active: true,
+  }]);
+
+  // Authorized Tasks
+  if (plans.length >= 4) {
+    await db.insert(authorizedTasksTable).values([
+      {
+        nameEn: "Operate CBC Analyzer", nameAr: "تشغيل جهاز CBC",
+        departmentId: departments[0]?.id ?? null, jobTitleIds: [jobs[0]?.id].filter(Boolean) as number[],
+        riskLevel: "High", requiredPlanIds: [plans[0].id], requiredCompetencyPlanIds: [plans[0].id],
+        description: "Authorized to operate the CBC analyzer independently.",
+      },
+      {
+        nameEn: "Perform ABO/Rh Cross-match", nameAr: "إجراء التطابق ABO/Rh",
+        departmentId: departments[4]?.id ?? null, jobTitleIds: [],
+        riskLevel: "Critical", requiredPlanIds: [plans[3].id], requiredCompetencyPlanIds: [plans[3].id],
+        description: "Cross-matching for blood transfusion.",
+      },
+      {
+        nameEn: "Phlebotomy", nameAr: "سحب الدم",
+        departmentId: null, jobTitleIds: [jobs[3]?.id].filter(Boolean) as number[],
+        riskLevel: "Medium", requiredPlanIds: [plans[0].id], requiredCompetencyPlanIds: [],
+        description: "Adult and pediatric phlebotomy.",
+      },
+    ]);
+  }
+
+  // Knowledge Library
+  await db.insert(knowledgeAssetsTable).values([
+    {
+      titleEn: "Levey-Jennings Charts Reference Card",
+      titleAr: "بطاقة مرجعية لمخططات Levey-Jennings",
+      assetType: "PDF", version: "1.0",
+      departmentId: departments[2]?.id ?? null, jobTitleIds: [],
+      ownerName: "Dr. Maha Al-Rasheed", status: "Active",
+      fileUrl: "https://example.com/levey-jennings.pdf",
+      isMandatory: false, signatureRequired: false, examRequired: false,
+      linkedPlanIds: plans[2] ? [plans[2].id] : [],
+    },
+    {
+      titleEn: "PPE Donning/Doffing Visual Guide",
+      titleAr: "دليل ارتداء وخلع معدات الوقاية الشخصية",
+      assetType: "PowerPoint", version: "2.0",
+      departmentId: departments[1]?.id ?? null, jobTitleIds: [],
+      ownerName: "Quality Office", status: "Active",
+      fileUrl: "https://example.com/ppe-guide.pptx",
+      isMandatory: true, signatureRequired: false, examRequired: false,
+      linkedPlanIds: plans[1] ? [plans[1].id] : [],
+    },
+  ]);
+
+  logger.info("Extensions seed complete.");
 }

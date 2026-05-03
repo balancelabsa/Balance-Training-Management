@@ -16,7 +16,15 @@ import {
   Bell,
   Video,
   PlayCircle,
-  ClipboardCheck
+  ClipboardCheck,
+  FileSignature,
+  Grid3x3,
+  TrendingDown,
+  Lock,
+  UserPlus,
+  Library,
+  RotateCcw,
+  Activity,
 } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -32,8 +40,18 @@ const navItems = [
   { href: "/video-library", icon: Video, labelKey: "nav.videoLibrary" },
   { href: "/my-videos", icon: PlayCircle, labelKey: "nav.myVideos" },
   { href: "/video-compliance", icon: ClipboardCheck, labelKey: "nav.videoCompliance" },
+  { href: "/sops", icon: FileSignature, labelKey: "nav.sops" },
+  { href: "/my-sops", icon: FileSignature, labelKey: "nav.mySops" },
   { href: "/competencies", icon: ShieldCheck, labelKey: "nav.competencies" },
+  { href: "/competency-matrix", icon: Grid3x3, labelKey: "nav.matrix" },
+  { href: "/gap-analysis", icon: TrendingDown, labelKey: "nav.gapAnalysis" },
+  { href: "/authorized-tasks", icon: Lock, labelKey: "nav.authorizedTasks" },
+  { href: "/onboarding", icon: UserPlus, labelKey: "nav.onboarding" },
+  { href: "/knowledge", icon: Library, labelKey: "nav.knowledge" },
+  { href: "/corrective", icon: RotateCcw, labelKey: "nav.corrective" },
+  { href: "/effectiveness", icon: Activity, labelKey: "nav.effectiveness" },
   { href: "/certificates", icon: Award, labelKey: "nav.certificates" },
+  { href: "/notifications", icon: Bell, labelKey: "nav.notifications" },
   { href: "/audit", icon: History, labelKey: "nav.audit" },
   { href: "/reports", icon: BarChart, labelKey: "nav.reports" },
   { href: "/settings", icon: Settings, labelKey: "nav.settings" },
@@ -94,9 +112,11 @@ export function Header() {
         <Button variant="ghost" size="icon" onClick={() => setLanguage(language === "en" ? "ar" : "en")}>
           {language === "en" ? "ع" : "EN"}
         </Button>
-        <Button variant="ghost" size="icon">
-          <Bell className="w-5 h-5" />
-        </Button>
+        <Link href="/notifications">
+          <Button variant="ghost" size="icon">
+            <Bell className="w-5 h-5" />
+          </Button>
+        </Link>
         <Button variant="ghost" size="icon" onClick={() => logout.mutate()} title={t("action.logout")}>
           <LogOut className="w-5 h-5" />
         </Button>
