@@ -184,12 +184,44 @@
 }
 
 @layer base {
-  * {
+  *,
+  *::before,
+  *::after {
     @apply border-border;
+    box-sizing: border-box;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
   }
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    min-height: 100dvh;
+    overflow-x: hidden;
   }
+  img,
+  video,
+  canvas,
+  svg,
+  iframe,
+  table {
+    max-width: 100%;
+  }
+  p, h1, h2, h3, h4, h5, h6, span, div, td, th, li, a {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  /* Ensure flex/grid children can shrink below their content size */
+  .min-w-0 { min-width: 0; }
+}
+
+@layer utilities {
+  .h-screen-d { height: 100dvh; }
+  .min-h-screen-d { min-height: 100dvh; }
 }
 
 @media print {

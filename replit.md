@@ -46,6 +46,7 @@ Full-stack bilingual (English/Arabic, LTR/RTL) web application for medical-lab t
 - Drizzle `numeric` columns return as strings — routes coerce to `Number(...)` when matching OpenAPI schema (`exams.passingScore`, `examAttempts.score`, `settings.defaultPassingScore`).
 - All mutations go through `lib/audit.ts` to record an entry in `audit_logs`.
 - Frontend i18n via `src/lib/i18n.tsx` Context; toggle sets `document.documentElement.dir` for RTL.
+- Responsive shell: `AppShell` uses persistent sidebar at `lg:` (≥1024px) and a slide-in drawer below that, mirrored for RTL. Global CSS in `src/index.css` enforces `box-sizing: border-box`, `100dvh` root, `overflow-wrap: anywhere`, and `min-w-0` on flex children so long content never breaks the layout.
 
 ## Commands
 
