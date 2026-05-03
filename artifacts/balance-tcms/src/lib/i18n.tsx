@@ -5,12 +5,17 @@ type Language = "en" | "ar";
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string, replacements?: Record<string, string>) => string;
+  t: (key: string, replacements?: Record<string, string | number>) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 const dictionary: Record<string, Record<Language, string>> = {
+  // App
+  "app.name": { en: "Balance TCMS", ar: "نظام التوازن لإدارة التدريب" },
+  "app.tagline": { en: "Clinical-grade compliance and competency management for medical laboratories.", ar: "نظام إدارة الامتثال والكفاءات بمعايير المختبرات الطبية." },
+  "app.copyright": { en: "Balance Lab. All rights reserved.", ar: "مختبرات بالانس. جميع الحقوق محفوظة." },
+
   // Navigation
   "nav.dashboard": { en: "Dashboard", ar: "لوحة القيادة" },
   "nav.employees": { en: "Employees", ar: "الموظفين" },
@@ -36,6 +41,216 @@ const dictionary: Record<string, Record<Language, string>> = {
   "nav.corrective": { en: "Corrective Retraining", ar: "إعادة التدريب التصحيحية" },
   "nav.effectiveness": { en: "Training Effectiveness", ar: "فعالية التدريب" },
   "nav.notifications": { en: "Notifications", ar: "الإشعارات" },
+  "nav.openMenu": { en: "Open menu", ar: "فتح القائمة" },
+  "nav.closeMenu": { en: "Close menu", ar: "إغلاق القائمة" },
+
+  // Common actions
+  "action.save": { en: "Save", ar: "حفظ" },
+  "action.saveChanges": { en: "Save Changes", ar: "حفظ التغييرات" },
+  "action.saveSettings": { en: "Save Settings", ar: "حفظ الإعدادات" },
+  "action.cancel": { en: "Cancel", ar: "إلغاء" },
+  "action.create": { en: "Create", ar: "إنشاء" },
+  "action.edit": { en: "Edit", ar: "تعديل" },
+  "action.delete": { en: "Delete", ar: "حذف" },
+  "action.add": { en: "Add", ar: "إضافة" },
+  "action.close": { en: "Close", ar: "إغلاق" },
+  "action.back": { en: "Back", ar: "رجوع" },
+  "action.view": { en: "View", ar: "عرض" },
+  "action.upload": { en: "Upload", ar: "رفع" },
+  "action.download": { en: "Download", ar: "تنزيل" },
+  "action.replace": { en: "Replace", ar: "استبدال" },
+  "action.remove": { en: "Remove", ar: "إزالة" },
+  "action.print": { en: "Print", ar: "طباعة" },
+  "action.printCertificate": { en: "Print Certificate", ar: "طباعة الشهادة" },
+  "action.run": { en: "Run", ar: "تشغيل" },
+  "action.stop": { en: "Stop", ar: "إيقاف" },
+  "action.apply": { en: "Apply", ar: "تطبيق" },
+  "action.reject": { en: "Reject", ar: "رفض" },
+  "action.regenerate": { en: "Regenerate", ar: "إعادة التوليد" },
+  "action.backup": { en: "Backup", ar: "نسخة احتياطية" },
+  "action.restore": { en: "Restore", ar: "استعادة" },
+  "action.login": { en: "Sign in", ar: "تسجيل الدخول" },
+  "action.signingIn": { en: "Signing in...", ar: "جارٍ تسجيل الدخول..." },
+  "action.logout": { en: "Log out", ar: "تسجيل خروج" },
+  "action.search": { en: "Search", ar: "بحث" },
+  "action.filter": { en: "Filter", ar: "تصفية" },
+  "action.confirm": { en: "Confirm", ar: "تأكيد" },
+  "action.submit": { en: "Submit", ar: "إرسال" },
+
+  // Common labels
+  "label.email": { en: "Email", ar: "البريد الإلكتروني" },
+  "label.password": { en: "Password", ar: "كلمة المرور" },
+  "label.language": { en: "Language", ar: "اللغة" },
+  "label.title": { en: "Title", ar: "العنوان" },
+  "label.name": { en: "Name", ar: "الاسم" },
+  "label.description": { en: "Description", ar: "الوصف" },
+  "label.notes": { en: "Notes", ar: "ملاحظات" },
+  "label.optional": { en: "(optional)", ar: "(اختياري)" },
+  "label.required": { en: "*", ar: "*" },
+  "label.date": { en: "Date", ar: "التاريخ" },
+  "label.status": { en: "Status", ar: "الحالة" },
+  "label.actions": { en: "Actions", ar: "الإجراءات" },
+  "label.department": { en: "Department", ar: "القسم" },
+  "label.branch": { en: "Branch", ar: "الفرع" },
+  "label.phone": { en: "Phone", ar: "الهاتف" },
+  "label.employeeNumber": { en: "Employee Number", ar: "الرقم الوظيفي" },
+  "label.hireDate": { en: "Hire Date", ar: "تاريخ التوظيف" },
+  "label.duration": { en: "Duration", ar: "المدة" },
+  "label.durationMin": { en: "Duration (min)", ar: "المدة (دقيقة)" },
+  "label.passingScore": { en: "Passing Score", ar: "درجة النجاح" },
+  "label.passingScorePct": { en: "Passing Score (%)", ar: "درجة النجاح (%)" },
+  "label.attemptsAllowed": { en: "Attempts Allowed", ar: "عدد المحاولات المسموحة" },
+  "label.questions": { en: "Questions", ar: "الأسئلة" },
+  "label.question": { en: "Question", ar: "سؤال" },
+  "label.option": { en: "Option", ar: "خيار" },
+  "label.plan": { en: "Plan", ar: "الخطة" },
+  "label.trainer": { en: "Trainer", ar: "المدرب" },
+  "label.trainerName": { en: "Trainer Name", ar: "اسم المدرب" },
+  "label.location": { en: "Location", ar: "الموقع" },
+  "label.employee": { en: "Employee", ar: "الموظف" },
+  "label.assessor": { en: "Assessor", ar: "المُقيّم" },
+  "label.assessorName": { en: "Assessor Name", ar: "اسم المُقيّم" },
+  "label.method": { en: "Method", ar: "الأسلوب" },
+  "label.assessmentDate": { en: "Assessment Date", ar: "تاريخ التقييم" },
+  "label.nextAssessment": { en: "Next Assessment", ar: "التقييم القادم" },
+  "label.overallResult": { en: "Overall Result", ar: "النتيجة الإجمالية" },
+  "label.actionPlan": { en: "Action Plan", ar: "خطة العمل" },
+  "label.criteria": { en: "Criteria", ar: "المعايير" },
+  "label.criterionName": { en: "Criterion name", ar: "اسم المعيار" },
+  "label.expiry": { en: "Expiry", ar: "تاريخ الانتهاء" },
+  "label.issued": { en: "Issued", ar: "تاريخ الإصدار" },
+  "label.issueDate": { en: "Issue Date", ar: "تاريخ الإصدار" },
+  "label.certificateNo": { en: "Certificate No.", ar: "رقم الشهادة" },
+  "label.trainingPlan": { en: "Training Plan", ar: "خطة التدريب" },
+  "label.info": { en: "Info", ar: "البيانات" },
+  "label.employeeDetails": { en: "Employee Details", ar: "تفاصيل الموظف" },
+  "label.demoCredentials": { en: "Demo credentials:", ar: "بيانات تجريبية:" },
+  "label.selectPlan": { en: "Select plan", ar: "اختر الخطة" },
+  "label.select": { en: "Select", ar: "اختر" },
+  "label.dash": { en: "—", ar: "—" },
+
+  // Status (per spec)
+  "status.running": { en: "Running", ar: "قيد التشغيل" },
+  "status.stopped": { en: "Stopped", ar: "متوقف" },
+  "status.building": { en: "Building", ar: "جارٍ البناء" },
+  "status.error": { en: "Error", ar: "خطأ" },
+  "status.timeout": { en: "Timeout", ar: "انتهت المهلة" },
+  "status.active": { en: "Active", ar: "نشط" },
+  "status.inactive": { en: "Inactive", ar: "غير نشط" },
+  "status.locked": { en: "Locked", ar: "مقفل" },
+  "status.paymentDue": { en: "Payment Due", ar: "مستحق السداد" },
+  "status.gracePeriod": { en: "Grace Period", ar: "فترة سماح" },
+  "status.suspended": { en: "Suspended", ar: "موقوف" },
+  "status.scheduled": { en: "Scheduled", ar: "مجدول" },
+  "status.inProgress": { en: "In Progress", ar: "قيد التنفيذ" },
+  "status.completed": { en: "Completed", ar: "مكتمل" },
+  "status.cancelled": { en: "Cancelled", ar: "ملغى" },
+  "status.pending": { en: "Pending", ar: "معلّق" },
+  "status.pass": { en: "Pass", ar: "ناجح" },
+  "status.fail": { en: "Fail", ar: "راسب" },
+  "status.passed": { en: "Pass", ar: "نجح" },
+  "status.failed": { en: "Fail", ar: "رسب" },
+  "status.conditional": { en: "Conditional", ar: "مشروط" },
+  "status.met": { en: "Met", ar: "محقق" },
+  "status.notMet": { en: "Not Met", ar: "غير محقق" },
+  "status.partial": { en: "Partial", ar: "جزئي" },
+  "status.notRequired": { en: "Not Required", ar: "غير مطلوب" },
+  "status.expired": { en: "Expired", ar: "منتهي" },
+  "status.expiringSoon": { en: "Expiring Soon", ar: "قارب على الانتهاء" },
+  "status.notFound": { en: "Not Found", ar: "غير موجود" },
+  "status.loading": { en: "Loading...", ar: "جارٍ التحميل..." },
+
+  // Loading/empty/states
+  "state.loading": { en: "Loading...", ar: "جارٍ التحميل..." },
+  "state.noEntries": { en: "No entries.", ar: "لا توجد سجلات." },
+  "state.noResults": { en: "No matching results.", ar: "لا توجد نتائج مطابقة." },
+  "state.employeeNotFound": { en: "Employee not found.", ar: "الموظف غير موجود." },
+
+  // Toasts / messages
+  "toast.saved": { en: "Saved", ar: "تم الحفظ" },
+  "toast.savedDesc": { en: "Settings updated.", ar: "تم تحديث الإعدادات." },
+  "toast.error": { en: "Error", ar: "خطأ" },
+  "toast.uploadFailed": { en: "Upload failed", ar: "فشل الرفع" },
+  "toast.failedSave": { en: "Failed to save", ar: "تعذر الحفظ" },
+  "toast.loginFailed": { en: "Login failed", ar: "فشل تسجيل الدخول" },
+  "toast.systemLocked": { en: "System locked", ar: "تم إيقاف النظام" },
+  "toast.systemUnlocked": { en: "System unlocked", ar: "تم تفعيل النظام" },
+
+  // Errors (mapped from backend codes)
+  "error.unknown": { en: "Something went wrong.", ar: "حدث خطأ غير متوقع." },
+  "error.invalidCredentials": { en: "Invalid email or password.", ar: "بريد إلكتروني أو كلمة مرور غير صحيحة." },
+  "error.unauthorized": { en: "You must sign in to continue.", ar: "يلزم تسجيل الدخول للمتابعة." },
+  "error.forbidden": { en: "You don't have permission to perform this action.", ar: "لا تملك صلاحية لإجراء هذه العملية." },
+  "error.notFound": { en: "The requested item was not found.", ar: "العنصر المطلوب غير موجود." },
+  "error.validation": { en: "Some fields are invalid. Please review and try again.", ar: "بعض الحقول غير صحيحة. يرجى المراجعة والمحاولة مجدداً." },
+  "error.systemLocked": { en: "The system has been suspended by the platform owner.", ar: "تم إيقاف النظام مؤقتًا من قِبل مالك المنصة." },
+  "error.subscriptionExpired": { en: "Your subscription has expired.", ar: "انتهت صلاحية الاشتراك." },
+  "error.paymentDue": { en: "Subscription payment is due.", ar: "يوجد استحقاق سداد للاشتراك." },
+  "error.aiProviderMissing": { en: "AI provider is not configured.", ar: "موفر الذكاء الاصطناعي غير مهيأ." },
+  "error.gitTokenMissing": { en: "Git token is missing.", ar: "رمز Git مفقود." },
+  "error.dbConnection": { en: "Database connection failed.", ar: "فشل الاتصال بقاعدة البيانات." },
+  "error.commandTimeout": { en: "Command timed out.", ar: "انتهت مهلة تنفيذ الأمر." },
+  "error.buildFailed": { en: "Build failed.", ar: "فشل البناء." },
+  "error.previewFailed": { en: "Preview failed.", ar: "تعذرت المعاينة." },
+  "error.atLeastOneQuestion": { en: "Add at least one complete question.", ar: "أضف سؤالاً واحداً مكتملاً على الأقل." },
+  "error.atLeastOneCriterion": { en: "Add at least one criterion.", ar: "أضف معياراً واحداً على الأقل." },
+
+  // Login page
+  "login.title": { en: "Sign in", ar: "تسجيل الدخول" },
+  "login.subtitle": { en: "Enter your credentials to access the system.", ar: "أدخل بياناتك للوصول إلى النظام." },
+
+  // Settings page
+  "settings.lab.title": { en: "Lab Identity & Certificate Branding", ar: "هوية المختبر والشهادات" },
+  "settings.labName.en": { en: "Lab Name (English)", ar: "اسم المختبر (إنجليزي)" },
+  "settings.labName.ar": { en: "Lab Name (Arabic)", ar: "اسم المختبر (عربي)" },
+  "settings.logo": { en: "Company Logo", ar: "شعار الشركة" },
+  "settings.logoHint": { en: "Shown on certificates & header.", ar: "يظهر على الشهادات وفي الواجهة." },
+  "settings.signature": { en: "Authorized Signature", ar: "التوقيع المعتمد" },
+  "settings.signatureHint": { en: "PNG with transparent background preferred.", ar: "يُفضّل صورة PNG بخلفية شفافة." },
+  "settings.stamp": { en: "Official Stamp", ar: "الختم الرسمي" },
+  "settings.directorName": { en: "Director Name", ar: "اسم المدير" },
+  "settings.directorTitle": { en: "Director Title", ar: "المسمى الوظيفي للمدير" },
+  "settings.qmName": { en: "Quality Manager Name", ar: "اسم مدير الجودة" },
+  "settings.qmTitle": { en: "Quality Manager Title", ar: "المسمى الوظيفي لمدير الجودة" },
+  "settings.accreditationText": { en: "Accreditation Text (shown on certificate)", ar: "نص الاعتماد (يظهر أسفل الشهادة)" },
+  "settings.certificateFooter": { en: "Certificate Footer", ar: "تذييل الشهادة" },
+  "settings.footerPlaceholder": { en: "This certificate can be verified at...", ar: "يمكن التحقق من صحة هذه الشهادة عبر..." },
+
+  // Exams page
+  "exams.empty.title": { en: "No exams found", ar: "لا توجد اختبارات" },
+  "exams.empty.desc": { en: "Create your first exam.", ar: "أنشئ أول اختبار." },
+  "exams.new": { en: "New Exam", ar: "اختبار جديد" },
+  "exams.addQuestion": { en: "Add Question", ar: "إضافة سؤال" },
+
+  // Sessions page
+  "sessions.empty.title": { en: "No sessions found", ar: "لا توجد جلسات" },
+  "sessions.empty.desc": { en: "Schedule your first training session.", ar: "جدول أول جلسة تدريبية." },
+  "sessions.new": { en: "New Training Session", ar: "جلسة تدريب جديدة" },
+
+  // Competencies
+  "comp.empty.title": { en: "No competencies found", ar: "لا توجد كفاءات" },
+  "comp.empty.desc": { en: "Record your first competency assessment.", ar: "سجّل أول تقييم كفاءة." },
+  "comp.new": { en: "New Competency Assessment", ar: "تقييم كفاءة جديد" },
+  "comp.method.directObs": { en: "Direct Observation", ar: "ملاحظة مباشرة" },
+  "comp.method.writtenTest": { en: "Written Test", ar: "اختبار تحريري" },
+  "comp.method.practical": { en: "Practical Demonstration", ar: "عرض عملي" },
+  "comp.method.caseStudy": { en: "Case Study", ar: "دراسة حالة" },
+  "comp.method.blindSample": { en: "Blind Sample", ar: "عينة عمياء" },
+
+  // Certificates page
+  "cert.empty.title": { en: "No certificates found", ar: "لا توجد شهادات" },
+  "cert.empty.desc": { en: "Issue your first certificate after a training plan is completed.", ar: "أصدر أول شهادة بعد إتمام إحدى خطط التدريب." },
+
+  // Employee profile
+  "profile.tab.info": { en: "Info", ar: "البيانات" },
+  "profile.tab.plans": { en: "Training Plans", ar: "خطط التدريب" },
+  "profile.tab.exams": { en: "Exams", ar: "الاختبارات" },
+  "profile.tab.competencies": { en: "Competencies", ar: "الكفاءات" },
+  "profile.tab.certificates": { en: "Certificates", ar: "الشهادات" },
+  "profile.noPlans": { en: "No assigned plans.", ar: "لا توجد خطط مُعيّنة." },
+  "profile.noExams": { en: "No exam attempts.", ar: "لا توجد محاولات اختبار." },
+  "profile.noCompetencies": { en: "No competency records.", ar: "لا توجد سجلات كفاءة." },
+  "profile.noCertificates": { en: "No certificates issued.", ar: "لا توجد شهادات صادرة." },
 
   // SOPs
   "sop.title": { en: "SOP & Policy Library", ar: "مكتبة SOP والسياسات" },
@@ -225,30 +440,62 @@ const dictionary: Record<string, Record<Language, string>> = {
   "compliance.newDuePrompt": { en: "Enter new due date (YYYY-MM-DD):", ar: "أدخل تاريخ الاستحقاق الجديد (YYYY-MM-DD):" },
   "compliance.empty": { en: "No matching assignments.", ar: "لا توجد تكليفات مطابقة." },
 
-  "action.close": { en: "Close", ar: "إغلاق" },
+  // Confirms
   "confirm.delete": { en: "Are you sure you want to delete this?", ar: "هل أنت متأكد من الحذف؟" },
 
-  // General
-  "app.name": { en: "Balance TCMS", ar: "نظام التوازن لإدارة التدريب" },
-  "action.logout": { en: "Log out", ar: "تسجيل خروج" },
-  "action.login": { en: "Sign in", ar: "تسجيل الدخول" },
-  "action.save": { en: "Save", ar: "حفظ" },
-  "action.cancel": { en: "Cancel", ar: "إلغاء" },
-  "action.create": { en: "Create", ar: "إنشاء" },
-  "action.edit": { en: "Edit", ar: "تعديل" },
-  "action.delete": { en: "Delete", ar: "حذف" },
-  
   // Dashboard
   "dashboard.totalEmployees": { en: "Total Employees", ar: "إجمالي الموظفين" },
   "dashboard.trained": { en: "Trained", ar: "المدربين" },
   "dashboard.pending": { en: "Pending", ar: "قيد الانتظار" },
   "dashboard.compliance": { en: "Compliance Rate", ar: "معدل الامتثال" },
+
+  // License banner
+  "license.banner.reminder": { en: "Subscription renewal coming up", ar: "تذكير: اقتراب موعد تجديد الاشتراك" },
+  "license.banner.due": { en: "Subscription payment is due", ar: "تنبيه: استحقاق دفع الاشتراك" },
+  "license.banner.grace": { en: "Grace period — please renew now", ar: "أنت في فترة السماح — يرجى التجديد الآن" },
+  "license.banner.daysToRenewal": { en: "{{n}} day(s) remaining until renewal", ar: "يتبقى {{n}} يوم لانتهاء الاشتراك" },
+  "license.banner.graceRemaining": { en: "Subscription expired. {{n}} day(s) of grace remaining", ar: "انتهى الاشتراك. متبقي {{n}} يوم من فترة السماح" },
+  "license.banner.pastDue": { en: "Payment past due", ar: "تجاوز موعد الدفع المستحق" },
+  "license.banner.dismiss": { en: "Dismiss", ar: "إخفاء" },
+
+  // Locked screen
+  "locked.title": { en: "System Temporarily Suspended", ar: "النظام موقوف مؤقتًا" },
+  "locked.desc": { en: "Access to the system has been suspended by the platform owner. Please contact your subscription administrator.", ar: "تم إيقاف الوصول إلى النظام من قِبل مالك المنصة. يرجى مراجعة جهة الاشتراك." },
+
+  // Platform Owner
+  "owner.title": { en: "Platform Owner Settings", ar: "إعدادات مالك المنصة" },
+  "owner.subtitle": { en: "Restricted to the Platform Owner.", ar: "للاستخدام من قبل مالك المنصة فقط." },
+  "owner.licenseStatus": { en: "License Status", ar: "حالة الترخيص" },
+  "owner.locked": { en: "Locked", ar: "موقوف" },
+  "owner.active": { en: "Active", ar: "مفعّل" },
+  "owner.lockedAt": { en: "Locked at:", ar: "وقت الإيقاف:" },
+  "owner.lockedBy": { en: "By:", ar: "تم بواسطة:" },
+  "owner.lockReasonShown": { en: "Reason:", ar: "السبب:" },
+  "owner.systemLock": { en: "System Lock", ar: "قفل/تفعيل النظام" },
+  "owner.lockReason": { en: "Lock reason (optional)", ar: "سبب الإيقاف (اختياري)" },
+  "owner.lockReasonPlaceholder": { en: "Non-payment", ar: "عدم سداد الاشتراك" },
+  "owner.stopNow": { en: "Stop System Now", ar: "إيقاف النظام الآن" },
+  "owner.stopHelp": { en: "All non-owner sessions will be terminated and login disabled until you unlock.", ar: "سيمنع جميع المستخدمين عدا مالك المنصة من تسجيل الدخول واستخدام النظام." },
+  "owner.unlock": { en: "Unlock System", ar: "تفعيل النظام" },
+  "owner.unlockHelp": { en: "All user access will resume. Be sure to update the renewal date below first.", ar: "سيتم استئناف وصول جميع المستخدمين. تأكد من تحديث تاريخ التجديد أدناه." },
+  "owner.subscriptionRenewal": { en: "Subscription, Renewal & Reminders", ar: "الاشتراك والتجديد والتذكيرات" },
+  "owner.paymentDueDate": { en: "Payment Due Date", ar: "تاريخ استحقاق الدفع" },
+  "owner.renewalEndDate": { en: "Renewal End Date", ar: "تاريخ نهاية التجديد" },
+  "owner.reminderDays": { en: "Reminder starts (days before)", ar: "بدء التذكير قبل (أيام)" },
+  "owner.gracePeriodDays": { en: "Grace period (days)", ar: "فترة السماح (أيام)" },
+  "owner.msgEn": { en: "Payment message (English)", ar: "نص رسالة الدفع (إنجليزي)" },
+  "owner.msgAr": { en: "Payment message (Arabic)", ar: "نص رسالة الدفع (عربي)" },
+  "owner.msgEnPlaceholder": { en: "Please renew your subscription to avoid suspension.", ar: "Please renew your subscription to avoid suspension." },
+  "owner.msgArPlaceholder": { en: "يرجى تجديد الاشتراك لتجنب إيقاف الخدمة.", ar: "يرجى تجديد الاشتراك لتجنب إيقاف الخدمة." },
+  "owner.audit": { en: "Audit Log (last 50)", ar: "سجل التدقيق (آخر 50)" },
 };
+
+const missingKeys = new Set<string>();
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem("app-lang");
-    return (saved as Language) || "en";
+    return saved === "en" || saved === "ar" ? saved : "ar";
   });
 
   useEffect(() => {
@@ -257,11 +504,20 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     document.documentElement.lang = language;
   }, [language]);
 
-  const t = (key: string, replacements?: Record<string, string>) => {
-    let text = dictionary[key]?.[language] || key;
+  const t = (key: string, replacements?: Record<string, string | number>) => {
+    const entry = dictionary[key];
+    if (!entry) {
+      if (import.meta.env.DEV && !missingKeys.has(key)) {
+        missingKeys.add(key);
+        // eslint-disable-next-line no-console
+        console.warn("[i18n] Missing translation key:", key);
+      }
+      return key;
+    }
+    let text = entry[language] || entry.en || key;
     if (replacements) {
       Object.entries(replacements).forEach(([k, v]) => {
-        text = text.replace(`{{${k}}}`, v);
+        text = text.replace(`{{${k}}}`, String(v));
       });
     }
     return text;

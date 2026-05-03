@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useLanguage } from "@/lib/i18n";
+import { useLanguage, useT } from "@/lib/i18n";
 import { AlertTriangle, X } from "lucide-react";
 
 type Status = {
@@ -16,8 +16,14 @@ type Status = {
 };
 
 const DISMISS_KEY = "license_banner_dismissed";
+const TITLE_KEY: Record<string, string> = {
+  reminder: "license.banner.reminder",
+  due: "license.banner.due",
+  grace: "license.banner.grace",
+};
 
 export function LicenseBanner() {
+  const t = useT();
   const { language } = useLanguage();
   const [status, setStatus] = useState<Status | null>(null);
   const [dismissed, setDismissed] = useState(false);
@@ -37,25 +43,14 @@ export function LicenseBanner() {
   if (!status || status.phase === "active" || status.phase === "locked" || dismissed) return null;
 
   const ar = language === "ar";
-  const titles: Record<string, [string, string]> = {
-    reminder: ["Subscription renewal coming up", "تذكير: اقتراب موعد تجديد الاشتراك"],
-    due: ["Subscription payment is due", "تنبيه: استحقاق دفع الاشتراك"],
-    grace: ["Grace period — please renew now", "أنت في فترة السماح — يرجى التجديد الآن"],
-  };
-  const [titleEn, titleAr] = titles[status.phase] ?? titles.reminder!;
+  const titleKey = TITLE_KEY[status.phase] ?? TITLE_KEY.reminder!;
 
   const detail =
     status.phase === "reminder"
-      ? ar
-        ? `يتبقى ${status.daysToRenewal} يوم لانتهاء الاشتراك`
-        : `${status.daysToRenewal} day(s) remaining until renewal`
+      ? t("license.banner.daysToRenewal", { n: status.daysToRenewal ?? 0 })
       : status.phase === "grace"
-      ? ar
-        ? `انتهى الاشتراك. متبقي ${status.gracePeriodDays + (status.daysToRenewal ?? 0)} يوم من فترة السماح`
-        : `Subscription expired. ${status.gracePeriodDays + (status.daysToRenewal ?? 0)} day(s) of grace remaining`
-      : ar
-      ? "تجاوز موعد الدفع المستحق"
-      : "Payment past due";
+      ? t("license.banner.graceRemaining", { n: status.gracePeriodDays + (status.daysToRenewal ?? 0) })
+      : t("license.banner.pastDue");
 
   const customMsg = ar ? status.paymentMessageAr : status.paymentMessageEn;
 
@@ -78,7 +73,7 @@ export function LicenseBanner() {
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3 text-sm">
         <AlertTriangle className="w-5 h-5 shrink-0" />
         <div className="flex-1 min-w-0">
-          <div className="font-semibold">{ar ? titleAr : titleEn}</div>
+          <div className="font-semibold">{t(titleKey)}</div>
           <div className="opacity-80 text-xs">
             {detail}
             {customMsg ? ` — ${customMsg}` : ""}
@@ -87,7 +82,7 @@ export function LicenseBanner() {
         <button
           onClick={dismiss}
           className="p-1 rounded hover:bg-black/5"
-          aria-label="dismiss"
+          aria-label={t("license.banner.dismiss")}
           data-testid="button-dismiss-banner"
         >
           <X className="w-4 h-4" />

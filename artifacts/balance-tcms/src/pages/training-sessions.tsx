@@ -8,6 +8,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
+import { useT, useLanguage } from "@/lib/i18n";
+import { errorKeyFromMutation } from "@/lib/errors";
 import { CalendarDays } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -17,7 +19,16 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const STATUS_KEY: Record<string, string> = {
+  Scheduled: "status.scheduled",
+  "In Progress": "status.inProgress",
+  Completed: "status.completed",
+  Cancelled: "status.cancelled",
+};
+
 export default function TrainingSessions() {
+  const t = useT();
+  const { language } = useLanguage();
   const { data: sessions, isLoading } = useListTrainingSessions();
   const [open, setOpen] = useState(false);
 
@@ -28,8 +39,8 @@ export default function TrainingSessions() {
       {!isLoading && (!sessions || sessions.length === 0) ? (
         <EmptyState
           icon={CalendarDays}
-          titleKey="No sessions found"
-          descriptionKey="Schedule your first training session."
+          titleKey="sessions.empty.title"
+          descriptionKey="sessions.empty.desc"
           actionKey="action.create"
           onAction={() => setOpen(true)}
         />
@@ -38,21 +49,21 @@ export default function TrainingSessions() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Plan</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Trainer</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("label.plan")}</TableHead>
+                <TableHead>{t("label.date")}</TableHead>
+                <TableHead>{t("label.trainer")}</TableHead>
+                <TableHead>{t("label.location")}</TableHead>
+                <TableHead>{t("label.status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {sessions?.map((session) => (
                 <TableRow key={session.id}>
                   <TableCell className="font-medium">{session.planName}</TableCell>
-                  <TableCell>{new Date(session.sessionDate).toLocaleDateString()}</TableCell>
+                  <TableCell>{new Date(session.sessionDate).toLocaleDateString(language === "ar" ? "ar-SA" : "en-GB")}</TableCell>
                   <TableCell>{session.trainerName}</TableCell>
                   <TableCell>{session.location}</TableCell>
-                  <TableCell>{session.status}</TableCell>
+                  <TableCell>{t(STATUS_KEY[session.status] ?? session.status)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -66,6 +77,7 @@ export default function TrainingSessions() {
 }
 
 function SessionDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const qc = useQueryClient();
   const { data: plans } = useListTrainingPlans();
   const [planId, setPlanId] = useState("");
@@ -74,7 +86,7 @@ function SessionDialog({ onClose }: { onClose: () => void }) {
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState("Scheduled");
-  const [error, setError] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
 
   const mut = useCreateTrainingSession({
     mutation: {
@@ -82,12 +94,12 @@ function SessionDialog({ onClose }: { onClose: () => void }) {
         qc.invalidateQueries({ queryKey: getListTrainingSessionsQueryKey() });
         onClose();
       },
-      onError: (e: any) => setError(e?.message || "Failed"),
+      onError: (e) => setErrorKey(errorKeyFromMutation(e)),
     },
   });
 
   const submit = () => {
-    setError(null);
+    setErrorKey(null);
     mut.mutate({
       data: {
         planId: Number(planId),
@@ -103,50 +115,50 @@ function SessionDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>New Training Session</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t("sessions.new")}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <Label>Plan *</Label>
+            <Label>{t("label.plan")} *</Label>
             <Select value={planId} onValueChange={setPlanId}>
-              <SelectTrigger><SelectValue placeholder="Select plan" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t("label.selectPlan")} /></SelectTrigger>
               <SelectContent>
                 {plans?.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Trainer Name *</Label>
+            <Label>{t("label.trainerName")} *</Label>
             <Input value={trainerName} onChange={(e) => setTrainerName(e.target.value)} data-testid="input-trainer" />
           </div>
           <div>
-            <Label>Date *</Label>
+            <Label>{t("label.date")} *</Label>
             <Input type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} />
           </div>
           <div>
-            <Label>Location *</Label>
+            <Label>{t("label.location")} *</Label>
             <Input value={location} onChange={(e) => setLocation(e.target.value)} data-testid="input-location" />
           </div>
           <div>
-            <Label>Status</Label>
+            <Label>{t("label.status")}</Label>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Scheduled">Scheduled</SelectItem>
-                <SelectItem value="In Progress">In Progress</SelectItem>
-                <SelectItem value="Completed">Completed</SelectItem>
-                <SelectItem value="Cancelled">Cancelled</SelectItem>
+                <SelectItem value="Scheduled">{t("status.scheduled")}</SelectItem>
+                <SelectItem value="In Progress">{t("status.inProgress")}</SelectItem>
+                <SelectItem value="Completed">{t("status.completed")}</SelectItem>
+                <SelectItem value="Cancelled">{t("status.cancelled")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="sm:col-span-2">
-            <Label>Notes</Label>
+            <Label>{t("label.notes")}</Label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {errorKey && <p className="text-sm text-destructive">{t(errorKey)}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={mut.isPending || !planId || !trainerName || !location} data-testid="button-save-session">Save</Button>
+          <Button variant="outline" onClick={onClose}>{t("action.cancel")}</Button>
+          <Button onClick={submit} disabled={mut.isPending || !planId || !trainerName || !location} data-testid="button-save-session">{t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

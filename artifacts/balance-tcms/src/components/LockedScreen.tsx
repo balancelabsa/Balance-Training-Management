@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { useLanguage } from "@/lib/i18n";
+import { useLanguage, useT } from "@/lib/i18n";
 
 type Status = {
   status: "active" | "locked";
@@ -11,6 +11,7 @@ type Status = {
 };
 
 export function LockedScreen() {
+  const t = useT();
   const { language } = useLanguage();
   const ar = language === "ar";
   const [status, setStatus] = useState<Status | null>(null);
@@ -28,14 +29,8 @@ export function LockedScreen() {
         <div className="w-16 h-16 mx-auto rounded-full bg-red-50 flex items-center justify-center">
           <Lock className="w-8 h-8 text-red-600" />
         </div>
-        <h1 className="text-2xl font-bold">
-          {ar ? "النظام موقوف مؤقتًا" : "System Temporarily Suspended"}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {ar
-            ? "تم إيقاف الوصول إلى النظام من قِبل مالك المنصة. يرجى مراجعة جهة الاشتراك."
-            : "Access to the system has been suspended by the platform owner. Please contact your subscription administrator."}
-        </p>
+        <h1 className="text-2xl font-bold">{t("locked.title")}</h1>
+        <p className="text-muted-foreground text-sm">{t("locked.desc")}</p>
         {status && (
           <p className="text-sm font-medium text-foreground" data-testid="locked-message">
             {(ar ? status.paymentMessageAr : status.paymentMessageEn) || ""}
@@ -43,7 +38,7 @@ export function LockedScreen() {
         )}
         <div className="pt-2">
           <Button asChild variant="outline" size="sm">
-            <Link href="/login">{ar ? "تسجيل الدخول" : "Sign in"}</Link>
+            <Link href="/login">{t("action.login")}</Link>
           </Button>
         </div>
         {(branding?.labName || branding?.labNameAr) && (

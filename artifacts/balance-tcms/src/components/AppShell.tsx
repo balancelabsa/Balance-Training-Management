@@ -125,6 +125,7 @@ function MobileDrawer({
   onClose: () => void;
 }) {
   const { language } = useLanguage();
+  const t = useT();
   const isRtl = language === "ar";
 
   // Lock body scroll when open
@@ -165,7 +166,7 @@ function MobileDrawer({
           <button
             onClick={onClose}
             className={`absolute top-3 ${isRtl ? "left-3" : "right-3"} z-10 p-2 rounded-md text-sidebar-foreground hover:bg-sidebar-accent`}
-            aria-label="Close menu"
+            aria-label={t("nav.closeMenu")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -199,7 +200,7 @@ export function Header({ onOpenMenu }: { onOpenMenu?: () => void }) {
           size="icon"
           className="lg:hidden shrink-0"
           onClick={onOpenMenu}
-          aria-label="Open menu"
+          aria-label={t("nav.openMenu")}
         >
           <Menu className="w-5 h-5" />
         </Button>

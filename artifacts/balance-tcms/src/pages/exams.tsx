@@ -8,6 +8,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
+import { useT } from "@/lib/i18n";
+import { errorKeyFromMutation } from "@/lib/errors";
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -20,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 type Q = { text: string; options: string[]; correctIndex: number };
 
 export default function Exams() {
+  const t = useT();
   const { data: exams, isLoading } = useListExams();
   const [open, setOpen] = useState(false);
 
@@ -30,8 +33,8 @@ export default function Exams() {
       {!isLoading && (!exams || exams.length === 0) ? (
         <EmptyState
           icon={FileText}
-          titleKey="No exams found"
-          descriptionKey="Create your first exam."
+          titleKey="exams.empty.title"
+          descriptionKey="exams.empty.desc"
           actionKey="action.create"
           onAction={() => setOpen(true)}
         />
@@ -40,10 +43,10 @@ export default function Exams() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead>Plan</TableHead>
-                <TableHead>Duration (min)</TableHead>
-                <TableHead>Passing Score</TableHead>
+                <TableHead>{t("label.title")}</TableHead>
+                <TableHead>{t("label.plan")}</TableHead>
+                <TableHead>{t("label.durationMin")}</TableHead>
+                <TableHead>{t("label.passingScore")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -66,6 +69,7 @@ export default function Exams() {
 }
 
 function ExamDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const qc = useQueryClient();
   const { data: plans } = useListTrainingPlans();
   const [title, setTitle] = useState("");
@@ -76,7 +80,7 @@ function ExamDialog({ onClose }: { onClose: () => void }) {
   const [questions, setQuestions] = useState<Q[]>([
     { text: "", options: ["", "", "", ""], correctIndex: 0 },
   ]);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
 
   const mut = useCreateExam({
     mutation: {
@@ -84,7 +88,7 @@ function ExamDialog({ onClose }: { onClose: () => void }) {
         qc.invalidateQueries({ queryKey: getListExamsQueryKey() });
         onClose();
       },
-      onError: (e: any) => setError(e?.message || "Failed"),
+      onError: (e) => setErrorKey(errorKeyFromMutation(e)),
     },
   });
 
@@ -96,9 +100,9 @@ function ExamDialog({ onClose }: { onClose: () => void }) {
   };
 
   const submit = () => {
-    setError(null);
+    setErrorKey(null);
     const cleanQs = questions.filter((q) => q.text.trim() && q.options.every((o) => o.trim()));
-    if (cleanQs.length === 0) { setError("Add at least one complete question"); return; }
+    if (cleanQs.length === 0) { setErrorKey("error.atLeastOneQuestion"); return; }
     mut.mutate({
       data: {
         title,
@@ -114,40 +118,40 @@ function ExamDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>New Exam</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t("exams.new")}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <Label>Title *</Label>
+            <Label>{t("label.title")} *</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} data-testid="input-exam-title" />
           </div>
           <div className="sm:col-span-2">
-            <Label>Plan *</Label>
+            <Label>{t("label.plan")} *</Label>
             <Select value={planId} onValueChange={setPlanId}>
-              <SelectTrigger><SelectValue placeholder="Select plan" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t("label.selectPlan")} /></SelectTrigger>
               <SelectContent>
                 {plans?.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Duration (min)</Label>
+            <Label>{t("label.durationMin")}</Label>
             <Input type="number" value={durationMinutes} onChange={(e) => setDurationMinutes(Number(e.target.value))} />
           </div>
           <div>
-            <Label>Passing Score (%)</Label>
+            <Label>{t("label.passingScorePct")}</Label>
             <Input type="number" value={passingScore} onChange={(e) => setPassingScore(Number(e.target.value))} />
           </div>
           <div>
-            <Label>Attempts Allowed</Label>
+            <Label>{t("label.attemptsAllowed")}</Label>
             <Input type="number" value={attemptsAllowed} onChange={(e) => setAttemptsAllowed(Number(e.target.value))} />
           </div>
         </div>
 
         <div className="space-y-3 mt-4">
           <div className="flex items-center justify-between">
-            <Label className="text-base">Questions</Label>
+            <Label className="text-base">{t("label.questions")}</Label>
             <Button size="sm" variant="outline" onClick={() => setQuestions([...questions, { text: "", options: ["", "", "", ""], correctIndex: 0 }])}>
-              <Plus className="w-4 h-4 me-1" /> Add Question
+              <Plus className="w-4 h-4 me-1" /> {t("exams.addQuestion")}
             </Button>
           </div>
           {questions.map((q, qi) => (
@@ -156,7 +160,7 @@ function ExamDialog({ onClose }: { onClose: () => void }) {
                 <Textarea
                   className="flex-1"
                   rows={2}
-                  placeholder={`Question ${qi + 1}`}
+                  placeholder={`${t("label.question")} ${qi + 1}`}
                   value={q.text}
                   onChange={(e) => updateQ(qi, { text: e.target.value })}
                 />
@@ -175,7 +179,7 @@ function ExamDialog({ onClose }: { onClose: () => void }) {
                       checked={q.correctIndex === oi}
                       onChange={() => updateQ(qi, { correctIndex: oi })}
                     />
-                    <Input value={o} onChange={(e) => updateOpt(qi, oi, e.target.value)} placeholder={`Option ${oi + 1}`} />
+                    <Input value={o} onChange={(e) => updateOpt(qi, oi, e.target.value)} placeholder={`${t("label.option")} ${oi + 1}`} />
                   </label>
                 ))}
               </div>
@@ -183,10 +187,10 @@ function ExamDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {errorKey && <p className="text-sm text-destructive">{t(errorKey)}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={mut.isPending || !title || !planId} data-testid="button-save-exam">Save</Button>
+          <Button variant="outline" onClick={onClose}>{t("action.cancel")}</Button>
+          <Button onClick={submit} disabled={mut.isPending || !title || !planId} data-testid="button-save-exam">{t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

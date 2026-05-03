@@ -11,17 +11,17 @@ const router: IRouter = Router();
 router.post("/auth/login", async (req, res): Promise<void> => {
   const parsed = LoginBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: parsed.error.message, code: "VALIDATION_FAILED" });
     return;
   }
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, parsed.data.email));
   if (!user || !user.active) {
-    res.status(401).json({ error: "Invalid credentials" });
+    res.status(401).json({ error: "Invalid credentials", code: "INVALID_CREDENTIALS" });
     return;
   }
   const ok = await verifyPassword(parsed.data.password, user.passwordHash);
   if (!ok) {
-    res.status(401).json({ error: "Invalid credentials" });
+    res.status(401).json({ error: "Invalid credentials", code: "INVALID_CREDENTIALS" });
     return;
   }
   // While system is locked, only the Platform Owner can sign in.
@@ -65,7 +65,7 @@ router.post("/auth/logout", async (req, res): Promise<void> => {
 
 router.get("/auth/me", async (req, res): Promise<void> => {
   if (!req.user) {
-    res.status(401).json({ error: "Unauthorized" });
+    res.status(401).json({ error: "Unauthorized", code: "UNAUTHORIZED" });
     return;
   }
   res.json(

@@ -6,11 +6,11 @@ import { useLogin, getGetMeQueryKey } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n";
+import { errorKeyFromMutation } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
+import { useToast } from "@/hooks/use-toast";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 const loginSchema = z.object({
@@ -22,6 +22,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
   const t = useT();
+  const { toast } = useToast();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const loginMutation = useLogin();
@@ -40,7 +41,11 @@ export default function Login() {
           setLocation("/");
         },
         onError: (error) => {
-          toast.error("Login failed", { description: error.message });
+          toast({
+            title: t("toast.loginFailed"),
+            description: t(errorKeyFromMutation(error)),
+            variant: "destructive",
+          });
         },
       }
     );
@@ -56,11 +61,11 @@ export default function Login() {
           </div>
           <h1 className="text-4xl font-bold mb-4">{t("app.name")}</h1>
           <p className="text-primary-foreground/80 text-lg max-w-md">
-            Clinical-grade compliance and competency management system for medical laboratories.
+            {t("app.tagline")}
           </p>
         </div>
         <div className="text-primary-foreground/60 text-sm">
-          &copy; {new Date().getFullYear()} Balance Lab. All rights reserved.
+          &copy; {new Date().getFullYear()} {t("app.copyright")}
         </div>
       </div>
 
@@ -70,10 +75,10 @@ export default function Login() {
           <Card className="border-none shadow-none bg-transparent">
             <CardHeader className="px-0">
               <CardTitle className="text-2xl font-bold tracking-tight">
-                {t("action.login")}
+                {t("login.title")}
               </CardTitle>
               <CardDescription>
-                Enter your credentials to access the system
+                {t("login.subtitle")}
               </CardDescription>
             </CardHeader>
             <CardContent className="px-0">
@@ -84,7 +89,7 @@ export default function Login() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel>{t("label.email")}</FormLabel>
                         <FormControl>
                           <Input placeholder="admin@balancelab.sa" {...field} />
                         </FormControl>
@@ -97,7 +102,7 @@ export default function Login() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>{t("label.password")}</FormLabel>
                         <FormControl>
                           <Input type="password" placeholder="••••••••" {...field} />
                         </FormControl>
@@ -106,15 +111,15 @@ export default function Login() {
                     )}
                   />
                   <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
-                    {loginMutation.isPending ? "Signing in..." : t("action.login")}
+                    {loginMutation.isPending ? t("action.signingIn") : t("action.login")}
                   </Button>
                 </form>
               </Form>
 
               <div className="mt-8 p-4 bg-muted rounded-lg text-sm">
-                <p className="font-semibold mb-1">Demo credentials:</p>
-                <p className="text-muted-foreground">Email: admin@balancelab.sa</p>
-                <p className="text-muted-foreground">Password: Admin@12345</p>
+                <p className="font-semibold mb-1">{t("label.demoCredentials")}</p>
+                <p className="text-muted-foreground">{t("label.email")}: admin@balancelab.sa</p>
+                <p className="text-muted-foreground">{t("label.password")}: Admin@12345</p>
               </div>
             </CardContent>
           </Card>
