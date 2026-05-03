@@ -1,0 +1,250 @@
+Make the entire system fully bilingual in Arabic and English across 100% of screens.
+
+Do not rebuild from scratch.
+Do not remove existing features.
+Audit and fix the current UI translation implementation.
+
+Goal:
+When Arabic is selected, every visible word, label, button, title, field, table header, placeholder, tooltip, toast, error message, empty state, dialog, modal, menu, tab, sidebar item, status, badge, banner, validation message, and system message must appear in Arabic only.
+
+When English is selected, everything must appear in English only.
+
+1. Full translation coverage:
+Translate all screens completely, including:
+- Login page
+- Projects dashboard
+- Project creation
+- File explorer
+- Code editor labels
+- Preview panel
+- Console
+- Logs
+- Problems panel
+- Git panel
+- Packages panel
+- Secrets panel
+- Environment variables
+- Database settings
+- Backups
+- Jobs
+- AI Assistant
+- AI Agent
+- AI Settings
+- Admin settings
+- Platform Owner hidden settings
+- Subscription / Renewal settings
+- Payment reminder banner
+- Email reminder screen
+- System lock screen
+- Audit log
+- User menu
+- Dialogs and modals
+- Confirmation messages
+- Toast notifications
+- Validation errors
+- Empty states
+- Loading states
+- Status badges
+- README/documentation viewer labels
+
+2. Arabic mode requirements:
+If Arabic is selected:
+- The entire app must use direction: rtl.
+- The html/body/app root must be RTL.
+- Sidebar and drawer must appear on the right.
+- Text alignment must be right by default.
+- Tables must align properly for Arabic.
+- Forms must align properly for Arabic.
+- Buttons/icons spacing must work in RTL.
+- All visible UI text must be Arabic.
+- No English words should remain in interface labels unless it is a technical fixed name like GitHub, API, npm, pip, Python, React, FastAPI, SQL, JSON, YAML.
+- Statuses must be translated:
+  - Running = قيد التشغيل
+  - Stopped = متوقف
+  - Building = جارٍ البناء
+  - Error = خطأ
+  - Timeout = انتهت المهلة
+  - Active = نشط
+  - Locked = مقفل
+  - Payment Due = مستحق السداد
+  - Grace Period = فترة سماح
+  - Suspended = موقوف
+- Buttons must be translated:
+  - Save = حفظ
+  - Cancel = إلغاء
+  - Delete = حذف
+  - Edit = تعديل
+  - Create = إنشاء
+  - Run = تشغيل
+  - Stop = إيقاف
+  - Build = بناء
+  - Preview = معاينة
+  - Apply = تطبيق
+  - Reject = رفض
+  - Regenerate = إعادة التوليد
+  - Upload = رفع
+  - Download = تنزيل
+  - Backup = نسخة احتياطية
+  - Restore = استعادة
+  - Settings = الإعدادات
+  - Logs = السجلات
+  - Secrets = الأسرار
+  - Packages = الحزم
+  - Database = قاعدة البيانات
+  - Git = Git
+  - AI Assistant = مساعد الذكاء الاصطناعي
+
+3. English mode requirements:
+If English is selected:
+- The entire app must use direction: ltr.
+- Sidebar and drawer must appear on the left.
+- Text alignment must be left by default.
+- All UI text must be English.
+- No Arabic text should remain.
+
+4. Translation architecture:
+Use a centralized i18n structure.
+Do not hardcode visible text inside components.
+
+Required structure:
+- src/i18n/ar.ts
+- src/i18n/en.ts
+- src/i18n/index.ts
+
+Requirements:
+- Add translation keys for every visible string.
+- Replace all hardcoded UI text with translation function calls.
+- Add fallback detection that logs missing translation keys during development.
+- Do not show raw translation keys to users.
+- If a key is missing, show a safe Arabic/English fallback and log the missing key.
+
+5. Language switcher:
+- Add language switcher in the top bar or user menu.
+- Options:
+  - العربية
+  - English
+- Save selected language in localStorage.
+- If user profile settings exist, save it there too.
+- Default language must be Arabic.
+- On page refresh, keep the selected language.
+- On logout/login, keep the selected language unless user changes it.
+
+6. Layout and responsiveness:
+- Keep the stretch full-screen layout working.
+- Keep mobile, tablet, and desktop responsive.
+- No horizontal overflow in RTL or LTR.
+- Test Arabic layout on:
+  - 1920x1080
+  - 1366x768
+  - 1024x768
+  - 768x1024
+  - 430x932
+  - 390x844
+- On mobile Arabic mode:
+  - drawer opens from the right.
+  - bottom navigation labels are Arabic.
+  - all forms and cards stay readable.
+
+7. Bilingual dynamic data:
+Translate system-generated labels and statuses, including:
+- job statuses
+- project statuses
+- subscription statuses
+- AI action statuses
+- Git operation statuses
+- package install statuses
+- database connection statuses
+- backup/restore statuses
+- validation errors
+- API error messages returned to frontend
+
+8. Backend/API error translation:
+- Backend should return stable error codes.
+- Frontend should translate error codes into Arabic or English.
+- Do not return only English backend messages to UI.
+- Add translation mapping for common errors:
+  - unauthorized
+  - forbidden
+  - not found
+  - validation failed
+  - system locked
+  - subscription expired
+  - payment due
+  - AI provider missing
+  - Git token missing
+  - database connection failed
+  - command timeout
+  - build failed
+  - preview failed
+
+9. AI Assistant language behavior:
+- If Arabic UI is selected, AI Assistant interface must be Arabic.
+- AI can still write code in English where required.
+- AI explanations should follow the selected language.
+- If Arabic is selected, default AI responses should be Arabic unless user asks otherwise.
+- AI-generated UI labels for new screens should include Arabic/English translation keys, not hardcoded labels.
+
+10. Platform Owner hidden screens:
+Ensure all Platform Owner screens are fully translated:
+- System Lock
+- Unlock System
+- Subscription Renewal
+- Payment Deadline
+- Reminder Settings
+- Email Reminder
+- License Status
+- License Validation
+- Audit Log
+- Stop System Now
+- Unlock System
+- Set Renewal End Date
+- Set Grace Period
+
+Admin users must see only translated reminder banners and not hidden owner controls.
+
+11. Quality check:
+After implementation, perform a translation audit:
+- Search the codebase for hardcoded English UI strings.
+- Search the codebase for hardcoded Arabic UI strings outside i18n files.
+- Move all UI strings to i18n files.
+- Fix any missing translation keys.
+- Run build/typecheck.
+- Fix all errors.
+- Test switching Arabic/English.
+- Verify that Arabic mode has no untranslated English UI labels except approved technical names.
+
+12. Approved technical names that may remain in English:
+Only these can remain untranslated if needed:
+- GitHub
+- Git
+- API
+- AI
+- npm
+- pip
+- Python
+- React
+- Vite
+- FastAPI
+- Node.js
+- TypeScript
+- JavaScript
+- SQL
+- JSON
+- YAML
+- SQLite
+- PostgreSQL
+- OpenAI
+- Gemini
+- OpenRouter
+- Groq
+- Docker
+- URL
+- HTTP
+- HTTPS
+
+Important:
+- Do not ask questions.
+- Implement directly.
+- Keep all existing features working.
+- Do not break editor, preview, GitHub, secrets, AI, jobs, owner lock system, backups, or responsive layout.
+- Arabic must be complete across the whole app, not partial.

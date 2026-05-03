@@ -22,6 +22,7 @@ const dictionary: Record<string, Record<Language, string>> = {
   "nav.audit": { en: "Audit Log", ar: "سجل التدقيق" },
   "nav.reports": { en: "Reports", ar: "التقارير" },
   "nav.settings": { en: "Settings", ar: "الإعدادات" },
+  "nav.platform": { en: "Platform Owner", ar: "مالك المنصة" },
   "nav.videoLibrary": { en: "Video Library", ar: "مكتبة الفيديوهات" },
   "nav.myVideos": { en: "My Video Trainings", ar: "تدريبات الفيديو الخاصة بي" },
   "nav.videoCompliance": { en: "Video Compliance Monitor", ar: "مراقب الامتثال للفيديو" },

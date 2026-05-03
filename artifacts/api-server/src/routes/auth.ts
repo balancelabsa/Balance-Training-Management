@@ -4,6 +4,7 @@ import { db, usersTable } from "@workspace/db";
 import { LoginBody, LoginResponse, GetMeResponse } from "@workspace/api-zod";
 import { verifyPassword, createSession, deleteSession, SESSION_COOKIE } from "../lib/auth";
 import { audit } from "../lib/audit";
+import { getLicense, isLocked, PLATFORM_OWNER_ROLE } from "../lib/license";
 
 const router: IRouter = Router();
 
@@ -21,6 +22,18 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   const ok = await verifyPassword(parsed.data.password, user.passwordHash);
   if (!ok) {
     res.status(401).json({ error: "Invalid credentials" });
+    return;
+  }
+  // While system is locked, only the Platform Owner can sign in.
+  const license = await getLicense();
+  if (isLocked(license) && user.role !== PLATFORM_OWNER_ROLE) {
+    await audit(
+      { ...req, user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role, active: user.active, employeeId: user.employeeId } } as any,
+      "auth",
+      "login-blocked-locked",
+      user.id,
+    );
+    res.status(423).json({ error: "System locked", code: "SYSTEM_LOCKED" });
     return;
   }
   const { token, expiresAt } = await createSession(user.id);

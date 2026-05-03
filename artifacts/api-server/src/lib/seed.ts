@@ -27,7 +27,68 @@ import crypto from "node:crypto";
 import { hashPassword } from "./auth";
 import { logger } from "./logger";
 
+const PLATFORM_OWNER_ROLE = "Platform Owner";
+
+/**
+ * Ensure exactly one Platform Owner account exists.
+ * Credentials come from environment variables:
+ *   PLATFORM_OWNER_EMAIL  (default: owner@platform.local)
+ *   PLATFORM_OWNER_PASSWORD (required; if missing a strong random one is generated and logged ONCE)
+ */
+export async function ensurePlatformOwner(): Promise<void> {
+  const email = process.env["PLATFORM_OWNER_EMAIL"] || "owner@platform.local";
+  const existing = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.role, PLATFORM_OWNER_ROLE))
+    .limit(1);
+  if (existing.length > 0) return;
+
+  let password = process.env["PLATFORM_OWNER_PASSWORD"];
+  if (!password) {
+    if (process.env["NODE_ENV"] === "production") {
+      logger.error(
+        "PLATFORM_OWNER_PASSWORD must be set in production. Skipping Platform Owner bootstrap.",
+      );
+      return;
+    }
+    password = crypto.randomBytes(18).toString("base64");
+    // Write the one-time password to a local-only file outside the log stream.
+    // The operator must read it from disk, then set PLATFORM_OWNER_PASSWORD and delete the file.
+    try {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const outDir = path.resolve(process.cwd(), ".local");
+      fs.mkdirSync(outDir, { recursive: true });
+      const outPath = path.join(outDir, "platform-owner-bootstrap.txt");
+      fs.writeFileSync(
+        outPath,
+        `email: ${email}\npassword: ${password}\nGenerated: ${new Date().toISOString()}\nDelete this file after copying the credentials and setting PLATFORM_OWNER_PASSWORD.\n`,
+        { mode: 0o600 },
+      );
+      logger.warn(
+        { email, file: outPath },
+        "PLATFORM_OWNER_PASSWORD not set — wrote a one-time bootstrap password to disk. Read it, set the env var, then delete the file.",
+      );
+    } catch (e) {
+      logger.error({ err: (e as Error).message }, "Failed to write owner bootstrap file");
+      return;
+    }
+  }
+  const hash = await hashPassword(password);
+  await db.insert(usersTable).values({
+    email,
+    passwordHash: hash,
+    fullName: "Platform Owner",
+    role: PLATFORM_OWNER_ROLE,
+    active: true,
+  });
+  logger.info({ email }, "Platform Owner account ensured");
+}
+
 export async function seedIfEmpty(): Promise<void> {
+  await ensurePlatformOwner();
+
   const existing = await db.select().from(usersTable).limit(1);
   if (existing.length > 0) {
     logger.info("Seed skipped: users already exist");

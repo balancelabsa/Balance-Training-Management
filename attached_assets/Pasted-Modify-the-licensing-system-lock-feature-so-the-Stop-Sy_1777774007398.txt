@@ -1,0 +1,129 @@
+Modify the licensing/system lock feature so the Stop System and Unlock System controls are visible and usable only by the hidden Platform Owner / Developer account.
+
+Do not rebuild from scratch.
+Do not remove current features.
+Update the existing implementation only.
+
+Requirements:
+
+1. Hidden Platform Owner only:
+- The Stop System button must appear only for the hidden Platform Owner account.
+- The Unlock System button must appear only for the hidden Platform Owner account.
+- Normal users must never see these buttons.
+- Admin users must never see these buttons.
+- Supervisors/managers must never see these buttons.
+- The Platform Owner account must not appear in normal Users Management.
+- Normal admins must not be able to edit, disable, delete, or reset the Platform Owner account.
+
+2. Backend enforcement:
+Do not rely on frontend hiding only.
+
+Create backend authorization checks:
+- Only Platform Owner can call system lock endpoint.
+- Only Platform Owner can call system unlock endpoint.
+- Only Platform Owner can update subscription/payment settings.
+- Only Platform Owner can update renewal period.
+- Only Platform Owner can access Platform Owner settings.
+
+If any other user calls these endpoints:
+- Return 403 Forbidden.
+- Log the attempt in Audit Log.
+
+3. UI behavior:
+Create a hidden Platform Owner section visible only after Platform Owner login:
+- System Lock
+- Subscription / Renewal Settings
+- Payment Reminder Settings
+- Email Reminder Settings
+- License Status
+- Audit Log
+
+Inside System Lock page add:
+- Stop System Now
+- Unlock System
+- Set Payment Deadline
+- Set Renewal End Date
+- Set Grace Period
+- Save Settings
+
+4. Lock behavior:
+When Platform Owner clicks Stop System Now:
+- Immediately set system status to Locked.
+- Invalidate or block all normal/admin user sessions.
+- Stop new commands, AI actions, Git actions, Preview, Build, Package install, Database actions.
+- Show locked message to normal/admin users.
+- Allow only Platform Owner login and Platform Owner lock/unlock pages.
+
+5. Unlock behavior:
+When Platform Owner clicks Unlock System:
+- Set system status to Active.
+- Save renewal end date if provided.
+- Allow normal/admin users to login again.
+- Write Audit Log entry.
+
+6. Payment deadline:
+Platform Owner can set:
+- payment due date
+- renewal expiry date
+- reminder starts before expiry in days
+- grace period in days
+- Arabic payment message
+- English payment message
+
+7. Admin banner:
+Admin users should only see the payment/renewal reminder banner.
+Admin users must not see Stop System or Unlock System buttons.
+
+Banner rules:
+- Show before expiry based on reminder settings.
+- Show when payment is due.
+- Show during grace period.
+- Reappear on every admin login until Platform Owner renews/unlocks.
+- Admin can close it temporarily only.
+- Closing it does not mark subscription as paid.
+
+8. Audit Log:
+Log:
+- system locked by Platform Owner
+- system unlocked by Platform Owner
+- payment deadline changed
+- renewal date changed
+- grace period changed
+- unauthorized lock attempt
+- unauthorized unlock attempt
+- admin banner dismissed
+
+Log must include:
+- user
+- role
+- timestamp
+- IP if available
+- action
+- status
+- safe details only
+
+9. Security:
+- Do not hardcode Platform Owner password in source code.
+- Use environment variables for initial owner account.
+- Hash password.
+- Never expose owner credentials in UI, logs, backup, Git, API responses, or frontend bundle.
+- Enforce all restrictions in backend middleware.
+- Keep bilingual Arabic/English UI support.
+- Keep RTL/LTR behavior.
+
+10. Testing:
+After implementation test:
+- Platform Owner sees Stop System and Unlock System.
+- Admin does not see Stop/Unlock.
+- Normal user does not see Stop/Unlock.
+- Admin cannot call lock/unlock API directly.
+- Normal user cannot call lock/unlock API directly.
+- When locked, admin and normal users cannot login.
+- Platform Owner can login while locked.
+- Platform Owner can unlock.
+- Audit logs are created correctly.
+
+Important:
+- Do not ask questions.
+- Implement directly.
+- Keep existing system working.

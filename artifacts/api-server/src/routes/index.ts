@@ -19,12 +19,16 @@ import reportsRouter from "./reports";
 import videosRouter from "./videos";
 import extensionsRouter from "./extensions";
 import brandingRouter from "./branding";
+import platformRouter from "./platform";
 import { attachUser, requireAuth } from "../middlewares/auth";
+import { gateLockedSystem } from "../middlewares/license";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(attachUser);
+// License gate runs after attachUser so we can recognise the Platform Owner
+router.use(gateLockedSystem);
 router.use(authRouter);
 
 // Public certificate verification — anyone can call
@@ -32,6 +36,9 @@ router.use(publicCertificatesRouter);
 
 // Branding GET is public (logo on login/verify pages); PATCH/upload guarded inside the router
 router.use(brandingRouter);
+
+// Platform owner area + public license status — auth-gated inside the router
+router.use(platformRouter);
 
 // Everything below requires auth
 router.use(requireAuth);

@@ -27,7 +27,9 @@ import {
   Activity,
   Menu,
   X,
+  ShieldAlert,
 } from "lucide-react";
+import { LicenseBanner } from "./LicenseBanner";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey } from "@workspace/api-client-react";
@@ -59,9 +61,16 @@ const navItems = [
   { href: "/settings", icon: Settings, labelKey: "nav.settings" },
 ];
 
+const ownerNavItems = [
+  { href: "/platform", icon: ShieldAlert, labelKey: "nav.platform" },
+];
+
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const [location] = useLocation();
   const t = useT();
+  const { data: user } = useGetMe();
+  const isOwner = user?.role === "Platform Owner";
+  const items = isOwner ? [...ownerNavItems, ...navItems] : navItems;
 
   return (
     <div className="flex flex-col h-full min-h-0 w-full bg-sidebar">
@@ -74,7 +83,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </span>
       </div>
       <nav className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-2 space-y-1">
-        {navItems.map((item) => {
+        {items.map((item) => {
           const active =
             location === item.href ||
             (item.href !== "/" && location.startsWith(item.href));
@@ -239,6 +248,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <Header onOpenMenu={() => setDrawerOpen(true)} />
+        <LicenseBanner />
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-8 min-w-0">
           <div className="w-full max-w-full min-w-0">{children}</div>
         </main>

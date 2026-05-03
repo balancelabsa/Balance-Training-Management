@@ -32,6 +32,8 @@ import Knowledge from "@/pages/knowledge";
 import Corrective from "@/pages/corrective";
 import Effectiveness from "@/pages/effectiveness";
 import Notifications from "@/pages/notifications";
+import PlatformOwner from "@/pages/platform";
+import { LockedScreen } from "@/components/LockedScreen";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,6 +49,14 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const { data: user, isLoading, error } = useGetMe({
     query: { retry: false, queryKey: getGetMeQueryKey() }
   });
+  const [licenseStatus, setLicenseStatus] = React.useState<"unknown" | "active" | "locked">("unknown");
+
+  useEffect(() => {
+    void fetch("/api/license/status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => setLicenseStatus(s?.status === "locked" ? "locked" : "active"))
+      .catch(() => setLicenseStatus("active"));
+  }, []);
 
   useEffect(() => {
     if (!isLoading && (error || !user)) {
@@ -54,8 +64,12 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [user, isLoading, error, setLocation]);
 
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (isLoading || licenseStatus === "unknown") return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   if (!user) return null;
+  // While locked, only the Platform Owner reaches the app shell.
+  if (licenseStatus === "locked" && user.role !== "Platform Owner") {
+    return <LockedScreen />;
+  }
 
   return <>{children}</>;
 }
@@ -89,6 +103,7 @@ function ProtectedRoutes() {
         <Route path="/effectiveness" component={Effectiveness} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/settings" component={Settings} />
+        <Route path="/platform" component={PlatformOwner} />
         <Route component={NotFound} />
       </Switch>
     </AppShell>

@@ -401,6 +401,21 @@ export const trainingApprovalsTable = pgTable("training_approvals", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
 });
 
+export const licenseTable = pgTable("license", {
+  id: serial("id").primaryKey(),
+  status: text("status").notNull().default("active"),
+  paymentDueDate: date("payment_due_date"),
+  renewalEndDate: date("renewal_end_date"),
+  reminderDays: integer("reminder_days").notNull().default(14),
+  gracePeriodDays: integer("grace_period_days").notNull().default(7),
+  paymentMessageEn: text("payment_message_en"),
+  paymentMessageAr: text("payment_message_ar"),
+  lockedAt: timestamp("locked_at", { withTimezone: true }),
+  lockedBy: text("locked_by"),
+  lockReason: text("lock_reason"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const settingsTable = pgTable("settings", {
   id: serial("id").primaryKey(),
   labName: text("lab_name").notNull().default("Balance Medical Laboratories"),
