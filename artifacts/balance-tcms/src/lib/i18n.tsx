@@ -635,6 +635,7 @@ const dictionary: Record<string, Record<Language, string>> = {
   "label.nameEn": { en: "Name (EN)", ar: "الاسم (إنجليزي)" },
   "label.nameAr": { en: "Name (AR)", ar: "الاسم (عربي)" },
   "plan.add": { en: "New Training Plan", ar: "خطة تدريب جديدة" },
+  "plan.edit": { en: "Edit Training Plan", ar: "تعديل خطة التدريب" },
   "plan.empty.title": { en: "No plans found", ar: "لا توجد خطط" },
   "plan.empty.desc": { en: "Create your first training plan.", ar: "أنشئ أول خطة تدريب." },
   "plan.col.plan": { en: "Plan", ar: "الخطة" },

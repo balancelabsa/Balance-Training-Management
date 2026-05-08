@@ -1,14 +1,16 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   useListTrainingPlans,
   useCreateTrainingPlan,
+  useUpdateTrainingPlan,
+  useDeleteTrainingPlan,
   useListDepartments,
   getListTrainingPlansQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Pencil, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -21,19 +23,35 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useT, useLanguage } from "@/lib/i18n";
 import { useStatusLabel, useTrainingTypeLabel } from "@/lib/translations";
 import { pickName, useDisplayName } from "@/lib/display";
+import { useToast } from "@/hooks/use-toast";
+
+type Plan = any;
 
 export default function TrainingPlans() {
   const t = useT();
   const pick = useDisplayName();
   const statusLabel = useStatusLabel();
   const typeLabel = useTrainingTypeLabel();
-  const { language } = useLanguage();
+  const { toast } = useToast();
+  const qc = useQueryClient();
   const { data: plans, isLoading } = useListTrainingPlans();
-  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Plan | "new" | null>(null);
+  const del = useDeleteTrainingPlan();
+
+  const handleDelete = async (plan: Plan) => {
+    if (!confirm(t("confirm.delete"))) return;
+    try {
+      await del.mutateAsync({ id: plan.id });
+      await qc.invalidateQueries({ queryKey: getListTrainingPlansQueryKey() });
+      toast({ title: t("toast.deleted") });
+    } catch (e: any) {
+      toast({ title: t("toast.error"), description: e?.message || t("error.generic"), variant: "destructive" });
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <PageHeader titleKey="nav.trainingPlans" actionKey="action.create" onAction={() => setOpen(true)} />
+      <PageHeader titleKey="nav.trainingPlans" actionKey="action.create" onAction={() => setEditing("new")} />
 
       {!isLoading && (!plans || plans.length === 0) ? (
         <EmptyState
@@ -41,7 +59,7 @@ export default function TrainingPlans() {
           titleKey="plan.empty.title"
           descriptionKey="plan.empty.desc"
           actionKey="action.create"
-          onAction={() => setOpen(true)}
+          onAction={() => setEditing("new")}
         />
       ) : (
         <div className="bg-card border rounded-lg overflow-x-auto">
@@ -53,11 +71,12 @@ export default function TrainingPlans() {
                 <TableHead>{t("label.department")}</TableHead>
                 <TableHead>{t("label.validity")}</TableHead>
                 <TableHead>{t("label.status")}</TableHead>
+                <TableHead className="w-[120px] text-end">{t("master.col.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {plans?.map((plan: any) => (
-                <TableRow key={plan.id}>
+              {plans?.map((plan: Plan) => (
+                <TableRow key={plan.id} data-testid={`row-plan-${plan.id}`}>
                   <TableCell>
                     <div className="font-medium">{pick(plan.name, plan.nameAr)}</div>
                   </TableCell>
@@ -69,6 +88,26 @@ export default function TrainingPlans() {
                   <TableCell>
                     <Badge variant={plan.status === "Active" ? "default" : "outline"}>{statusLabel(plan.status)}</Badge>
                   </TableCell>
+                  <TableCell className="text-end space-x-1 rtl:space-x-reverse">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setEditing(plan)}
+                      aria-label={t("action.edit")}
+                      data-testid={`button-edit-plan-${plan.id}`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => void handleDelete(plan)}
+                      aria-label={t("action.delete")}
+                      data-testid={`button-delete-plan-${plan.id}`}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -76,16 +115,24 @@ export default function TrainingPlans() {
         </div>
       )}
 
-      {open && <PlanDialog onClose={() => setOpen(false)} />}
+      {editing && (
+        <PlanDialog
+          plan={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   );
 }
 
-function PlanDialog({ onClose }: { onClose: () => void }) {
+function PlanDialog({ plan, onClose }: { plan: Plan | null; onClose: () => void }) {
   const t = useT();
   const { language } = useLanguage();
   const qc = useQueryClient();
+  const { toast } = useToast();
   const { data: departments } = useListDepartments();
+  const isEdit = plan !== null;
+
   const [name, setName] = useState("");
   const [nameAr, setNameAr] = useState("");
   const [trainingType, setTrainingType] = useState("Initial");
@@ -101,30 +148,63 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const mut = useCreateTrainingPlan({
-    mutation: {
-      onSuccess: () => { qc.invalidateQueries({ queryKey: getListTrainingPlansQueryKey() }); onClose(); },
-      onError: (e: any) => setError(e?.message || t("error.generic")),
-    },
-  });
+  useEffect(() => {
+    if (!plan) return;
+    setName(plan.name ?? "");
+    setNameAr(plan.nameAr ?? "");
+    setTrainingType(plan.trainingType ?? "Initial");
+    setDepartmentId(plan.departmentId == null ? "none" : String(plan.departmentId));
+    setIsMandatory(!!plan.isMandatory);
+    setValidityMonths(plan.validityMonths ?? "");
+    setRequiresExam(!!plan.requiresExam);
+    setRequiresCompetency(!!plan.requiresCompetency);
+    setIssuesCertificate(!!plan.issuesCertificate);
+    setStartDate((plan.startDate ?? "").slice(0, 10) || new Date().toISOString().slice(0, 10));
+    setEndDate((plan.endDate ?? "").slice(0, 10) || new Date().toISOString().slice(0, 10));
+    setStatus(plan.status ?? "Active");
+    setDescription(plan.description ?? "");
+  }, [plan]);
 
-  const submit = () => {
+  const create = useCreateTrainingPlan();
+  const update = useUpdateTrainingPlan();
+  const pending = create.isPending || update.isPending;
+
+  const submit = async () => {
     setError(null);
-    mut.mutate({
-      data: {
-        name, nameAr, trainingType,
-        departmentId: departmentId === "none" ? null : Number(departmentId),
-        isMandatory, validityMonths: validityMonths === "" ? null : Number(validityMonths),
-        requiresExam, requiresCompetency, issuesCertificate,
-        startDate, endDate, status, description: description || null,
-      },
-    });
+    const body = {
+      name,
+      nameAr,
+      trainingType,
+      departmentId: departmentId === "none" ? null : Number(departmentId),
+      isMandatory,
+      validityMonths: validityMonths === "" ? null : Number(validityMonths),
+      requiresExam,
+      requiresCompetency,
+      issuesCertificate,
+      startDate,
+      endDate,
+      status,
+      description: description || null,
+    };
+    try {
+      if (isEdit && plan) {
+        await update.mutateAsync({ id: plan.id, data: body });
+        toast({ title: t("toast.saved") });
+      } else {
+        await create.mutateAsync({ data: body });
+        toast({ title: t("toast.created") });
+      }
+      await qc.invalidateQueries({ queryKey: getListTrainingPlansQueryKey() });
+      onClose();
+    } catch (e: any) {
+      setError(e?.message || t("error.generic"));
+    }
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && !pending && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{t("plan.add")}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t(isEdit ? "plan.edit" : "plan.add")}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <Label>{t("label.nameEn")} *</Label>
@@ -192,8 +272,8 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{t("action.cancel")}</Button>
-          <Button onClick={submit} disabled={mut.isPending || !name || !nameAr} data-testid="button-save-plan">{t("action.save")}</Button>
+          <Button variant="outline" onClick={onClose} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={() => void submit()} disabled={pending || !name || !nameAr} data-testid="button-save-plan">{t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
