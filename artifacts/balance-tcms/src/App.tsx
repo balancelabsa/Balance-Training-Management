@@ -33,6 +33,9 @@ import Corrective from "@/pages/corrective";
 import Effectiveness from "@/pages/effectiveness";
 import Notifications from "@/pages/notifications";
 import PlatformOwner from "@/pages/platform";
+import MasterDepartments from "@/pages/master-departments";
+import MasterBranches from "@/pages/master-branches";
+import MasterJobTitles from "@/pages/master-job-titles";
 import { LockedScreen } from "@/components/LockedScreen";
 
 const queryClient = new QueryClient({
@@ -103,6 +106,9 @@ function ProtectedRoutes() {
         <Route path="/effectiveness" component={Effectiveness} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/settings" component={Settings} />
+        <Route path="/master/departments" component={MasterDepartments} />
+        <Route path="/master/branches" component={MasterBranches} />
+        <Route path="/master/job-titles" component={MasterJobTitles} />
         <Route path="/platform" component={PlatformOwner} />
         <Route component={NotFound} />
       </Switch>

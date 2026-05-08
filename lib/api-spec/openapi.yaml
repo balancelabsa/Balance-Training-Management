@@ -205,6 +205,18 @@ paths:
       tags: [branches]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateBranchBody" } } } }
       responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Branch" } } } } }
+  /branches/{id}:
+    patch:
+      operationId: updateBranch
+      tags: [branches]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateBranchBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Branch" } } } } }
+    delete:
+      operationId: deleteBranch
+      tags: [branches]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "204": { description: Deleted } }
 
   /job-titles:
     get:
@@ -216,6 +228,18 @@ paths:
       tags: [jobTitles]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateJobTitleBody" } } } }
       responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/JobTitle" } } } } }
+  /job-titles/{id}:
+    patch:
+      operationId: updateJobTitle
+      tags: [jobTitles]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateJobTitleBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/JobTitle" } } } } }
+    delete:
+      operationId: deleteJobTitle
+      tags: [jobTitles]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "204": { description: Deleted } }
 
   /training-plans:
     get:

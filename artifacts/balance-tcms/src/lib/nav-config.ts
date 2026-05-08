@@ -20,6 +20,10 @@ import {
   Award,
   Settings,
   ShieldAlert,
+  Database,
+  Building2,
+  MapPin,
+  Briefcase,
 } from "lucide-react";
 
 export type NavItem = { href: string; labelKey: string; icon: any };
@@ -84,6 +88,16 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Award,
     items: [
       { href: "/certificates", labelKey: "nav.certificates", icon: Award },
+    ],
+  },
+  {
+    id: "masterData",
+    labelKey: "nav.group.masterData",
+    icon: Database,
+    items: [
+      { href: "/master/departments", labelKey: "nav.masterDepartments", icon: Building2 },
+      { href: "/master/branches", labelKey: "nav.masterBranches", icon: MapPin },
+      { href: "/master/job-titles", labelKey: "nav.masterJobTitles", icon: Briefcase },
     ],
   },
   {

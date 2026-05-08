@@ -384,6 +384,25 @@ export const CreateBranchBody = zod.object({
   nameAr: zod.string(),
 });
 
+export const UpdateBranchParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateBranchBody = zod.object({
+  name: zod.string(),
+  nameAr: zod.string(),
+});
+
+export const UpdateBranchResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  nameAr: zod.string(),
+});
+
+export const DeleteBranchParams = zod.object({
+  id: zod.coerce.number(),
+});
+
 export const ListJobTitlesResponseItem = zod.object({
   id: zod.number(),
   name: zod.string(),
@@ -394,6 +413,25 @@ export const ListJobTitlesResponse = zod.array(ListJobTitlesResponseItem);
 export const CreateJobTitleBody = zod.object({
   name: zod.string(),
   nameAr: zod.string(),
+});
+
+export const UpdateJobTitleParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateJobTitleBody = zod.object({
+  name: zod.string(),
+  nameAr: zod.string(),
+});
+
+export const UpdateJobTitleResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  nameAr: zod.string(),
+});
+
+export const DeleteJobTitleParams = zod.object({
+  id: zod.coerce.number(),
 });
 
 export const ListTrainingPlansQueryParams = zod.object({
