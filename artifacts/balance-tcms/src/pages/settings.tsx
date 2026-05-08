@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, Trash2, Loader2 } from "lucide-react";
+import { Upload, Trash2, Loader2, Building2, MapPin, Briefcase, ChevronRight, ChevronLeft } from "lucide-react";
+import { Link } from "wouter";
 
 type Branding = {
   labName: string | null;
@@ -98,6 +99,18 @@ export default function Settings() {
 
       <Card>
         <CardHeader>
+          <CardTitle>{t("nav.group.masterData")}</CardTitle>
+          <p className="text-sm text-muted-foreground mt-1">{t("masterData.subtitle")}</p>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-3">
+          <MasterDataLink href="/master/departments" icon={Building2} labelKey="nav.masterDepartments" />
+          <MasterDataLink href="/master/branches" icon={MapPin} labelKey="nav.masterBranches" />
+          <MasterDataLink href="/master/job-titles" icon={Briefcase} labelKey="nav.masterJobTitles" />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>{t("settings.lab.title")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -180,6 +193,25 @@ export default function Settings() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function MasterDataLink({ href, icon: Icon, labelKey }: { href: string; icon: any; labelKey: string }) {
+  const t = useT();
+  const { language } = useLanguage();
+  const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-3 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/40 transition-colors group"
+      data-testid={`link-${href.replace(/\//g, "-")}`}
+    >
+      <div className="w-10 h-10 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
+        <Icon className="w-5 h-5" />
+      </div>
+      <div className="flex-1 min-w-0 font-medium">{t(labelKey)}</div>
+      <Chevron className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
+    </Link>
   );
 }
 
