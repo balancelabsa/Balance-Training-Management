@@ -18,9 +18,9 @@ const dictionary: Record<string, Record<Language, string>> = {
 
   // Navigation
   "nav.dashboard": { en: "Dashboard", ar: "لوحة القيادة" },
-  "nav.employees": { en: "Employees", ar: "الموظفين" },
+  "nav.employees": { en: "Employees", ar: "الموظفون" },
   "nav.trainingPlans": { en: "Training Plans", ar: "خطط التدريب" },
-  "nav.trainingSessions": { en: "Sessions", ar: "الجلسات" },
+  "nav.trainingSessions": { en: "Training Sessions", ar: "الجلسات التدريبية" },
   "nav.exams": { en: "Exams", ar: "الاختبارات" },
   "nav.competencies": { en: "Competencies", ar: "الكفاءات" },
   "nav.certificates": { en: "Certificates", ar: "الشهادات" },
@@ -29,10 +29,10 @@ const dictionary: Record<string, Record<Language, string>> = {
   "nav.settings": { en: "Settings", ar: "الإعدادات" },
   "nav.platform": { en: "Platform Owner", ar: "مالك المنصة" },
   "nav.videoLibrary": { en: "Video Library", ar: "مكتبة الفيديوهات" },
-  "nav.myVideos": { en: "My Video Trainings", ar: "تدريبات الفيديو الخاصة بي" },
-  "nav.videoCompliance": { en: "Video Compliance Monitor", ar: "مراقب الامتثال للفيديو" },
+  "nav.myVideos": { en: "My Video Trainings", ar: "تدريباتي بالفيديو" },
+  "nav.videoCompliance": { en: "Compliance Monitor", ar: "مراقبة الامتثال" },
   "nav.sops": { en: "SOP Library", ar: "مكتبة SOP" },
-  "nav.mySops": { en: "My SOP Acknowledgments", ar: "توقيعاتي على SOP" },
+  "nav.mySops": { en: "My SOP Acknowledgments", ar: "توقيعات SOP الخاصة بي" },
   "nav.matrix": { en: "Competency Matrix", ar: "مصفوفة الكفاءات" },
   "nav.gapAnalysis": { en: "Training Gap Analysis", ar: "تحليل الفجوات التدريبية" },
   "nav.authorizedTasks": { en: "Authorized Tasks", ar: "المهام المصرح بها" },
@@ -43,6 +43,15 @@ const dictionary: Record<string, Record<Language, string>> = {
   "nav.notifications": { en: "Notifications", ar: "الإشعارات" },
   "nav.openMenu": { en: "Open menu", ar: "فتح القائمة" },
   "nav.closeMenu": { en: "Close menu", ar: "إغلاق القائمة" },
+  "nav.verify": { en: "Certificate Verification", ar: "التحقق من الشهادات" },
+  "nav.group.employees": { en: "Employee Management", ar: "إدارة الموظفين" },
+  "nav.group.training": { en: "Training Management", ar: "إدارة التدريب" },
+  "nav.group.assessment": { en: "Exams & Assessment", ar: "الاختبارات والتقييم" },
+  "nav.group.compliance": { en: "Compliance Monitoring", ar: "المتابعة والامتثال" },
+  "nav.group.certificates": { en: "Certificates", ar: "الشهادات" },
+  "nav.group.reports": { en: "Reports & Audit", ar: "التقارير والتدقيق" },
+  "nav.group.settings": { en: "Settings", ar: "الإعدادات" },
+  "nav.group.platform": { en: "Platform", ar: "المنصة" },
 
   // Common actions
   "action.save": { en: "Save", ar: "حفظ" },
@@ -445,9 +454,20 @@ const dictionary: Record<string, Record<Language, string>> = {
 
   // Dashboard
   "dashboard.totalEmployees": { en: "Total Employees", ar: "إجمالي الموظفين" },
-  "dashboard.trained": { en: "Trained", ar: "المدربين" },
+  "dashboard.trained": { en: "Trained", ar: "المدربون" },
   "dashboard.pending": { en: "Pending", ar: "قيد الانتظار" },
   "dashboard.compliance": { en: "Compliance Rate", ar: "معدل الامتثال" },
+  "dashboard.subtitle": { en: "Overview of training, competency and compliance status.", ar: "نظرة عامة على حالة التدريب والكفاءة والامتثال." },
+  "dashboard.competencies": { en: "Competencies", ar: "الكفاءات" },
+  "dashboard.expired": { en: "expired", ar: "منتهية" },
+  "dashboard.pendingShort": { en: "pending", ar: "معلّقة" },
+  "dashboard.certificates": { en: "Certificates", ar: "الشهادات" },
+  "dashboard.issuedThisMonth": { en: "Issued this month", ar: "صادرة هذا الشهر" },
+  "dashboard.deptCompliance": { en: "Department Compliance", ar: "الامتثال حسب القسم" },
+  "dashboard.competencyStatus": { en: "Competency Status", ar: "حالة الكفاءات" },
+  "dashboard.noChartData": { en: "Not enough data to display this chart", ar: "لا توجد بيانات كافية لعرض الرسم البياني" },
+  "dashboard.topDelayedDept": { en: "Top delayed department", ar: "أكثر قسم تأخرًا" },
+  "dashboard.mostIgnoredVideo": { en: "Most ignored video", ar: "أكثر فيديو تم تجاهله" },
 
   // License banner
   "license.banner.reminder": { en: "Subscription renewal coming up", ar: "تذكير: اقتراب موعد تجديد الاشتراك" },

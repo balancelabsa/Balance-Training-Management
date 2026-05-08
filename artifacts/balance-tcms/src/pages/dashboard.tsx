@@ -24,7 +24,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader titleKey="nav.dashboard" />
+      <PageHeader titleKey="nav.dashboard" descriptionKey="dashboard.subtitle" hideBreadcrumb />
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -43,19 +43,19 @@ export default function Dashboard() {
             title={t("dashboard.trained")}
             value={stats.trainedEmployees}
             icon={BookOpen}
-            description={`${stats.notCompletedEmployees} pending`}
+            description={`${stats.notCompletedEmployees} ${t("dashboard.pendingShort")}`}
           />
           <StatCard
-            title="Competencies"
+            title={t("dashboard.competencies")}
             value={stats.completedExams}
             icon={ShieldCheck}
-            description={`${stats.expiredCompetencies} expired`}
+            description={`${stats.expiredCompetencies} ${t("dashboard.expired")}`}
           />
           <StatCard
-            title="Certificates"
+            title={t("dashboard.certificates")}
             value={stats.issuedCertificates}
             icon={Award}
-            description="Issued this month"
+            description={t("dashboard.issuedThisMonth")}
           />
         </div>
       ) : null}
@@ -77,8 +77,8 @@ export default function Dashboard() {
           </div>
           {(vstats.topDelayedDepartment || vstats.mostIgnoredVideo) && (
             <div className="text-xs text-muted-foreground mt-3 flex flex-wrap gap-x-6 gap-y-1">
-              {vstats.topDelayedDepartment && <span>Top delayed dept: <b>{vstats.topDelayedDepartment}</b></span>}
-              {vstats.mostIgnoredVideo && <span>Most ignored video: <b>{vstats.mostIgnoredVideo}</b></span>}
+              {vstats.topDelayedDepartment && <span>{t("dashboard.topDelayedDept")}: <b>{vstats.topDelayedDepartment}</b></span>}
+              {vstats.mostIgnoredVideo && <span>{t("dashboard.mostIgnoredVideo")}: <b>{vstats.mostIgnoredVideo}</b></span>}
             </div>
           )}
         </div>
@@ -86,15 +86,15 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-card border rounded-lg p-6">
-          <h3 className="font-semibold mb-4">Department Compliance</h3>
-          <div className="h-64 flex items-center justify-center text-muted-foreground">
-            Chart Placeholder
+          <h3 className="font-semibold mb-4">{t("dashboard.deptCompliance")}</h3>
+          <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">
+            {t("dashboard.noChartData")}
           </div>
         </div>
         <div className="bg-card border rounded-lg p-6">
-          <h3 className="font-semibold mb-4">Competency Status</h3>
-          <div className="h-64 flex items-center justify-center text-muted-foreground">
-            Chart Placeholder
+          <h3 className="font-semibold mb-4">{t("dashboard.competencyStatus")}</h3>
+          <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">
+            {t("dashboard.noChartData")}
           </div>
         </div>
       </div>
