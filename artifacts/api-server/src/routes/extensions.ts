@@ -455,15 +455,19 @@ router.get("/gap-analysis", async (_req, res): Promise<void> => {
   const today = new Date();
 
   type Gap = {
-    id: string; kind: string; employeeId: number | null; employeeName: string;
-    planId: number | null; planName: string;
+    id: string; kind: string; employeeId: number | null;
+    employeeName: string; employeeNameAr: string;
+    planId: number | null; planName: string; planNameAr: string;
     riskLevel: "Critical" | "High" | "Medium" | "Low";
-    detail: string; recommendation: string;
+    detail: string; detailKey: string; detailParams?: Record<string, any>;
+    recommendation: string; recommendationKey: string;
   };
   const gaps: Gap[] = [];
 
   const empById = new Map(employees.map((e) => [e.id, e]));
   const planById = new Map(plans.map((p) => [p.id, p]));
+  const empName = (e: any) => e?.fullName ?? "?";
+  const empNameAr = (e: any) => e?.fullNameAr ?? e?.fullName ?? "?";
 
   // 1. Video assignments not started or overdue
   for (const a of assignments) {
@@ -471,38 +475,44 @@ router.get("/gap-analysis", async (_req, res): Promise<void> => {
     const due = a.dueDate ? new Date(a.dueDate) : null;
     const overdue = due && due < today;
     if (a.viewStatus === "NotStarted" && overdue) {
+      const days = Math.ceil((today.getTime() - due!.getTime()) / 86400000);
       gaps.push({
         id: `vna-${a.id}`, kind: "VideoNotStartedOverdue",
-        employeeId: a.employeeId, employeeName: e?.fullName ?? "?",
-        planId: null, planName: "Video assignment",
-        riskLevel: "High", detail: `Video not started; ${Math.ceil((today.getTime() - due!.getTime()) / 86400000)} days overdue`,
-        recommendation: "Send reminder + escalate to supervisor",
+        employeeId: a.employeeId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+        planId: null, planName: "Video assignment", planNameAr: "تكليف فيديو",
+        riskLevel: "High",
+        detail: `Video not started; ${days} days overdue`,
+        detailKey: "videoNotStartedOverdue", detailParams: { days },
+        recommendation: "Send reminder + escalate to supervisor", recommendationKey: "reminderEscalate",
       });
     } else if (a.viewStatus === "NotStarted") {
       gaps.push({
         id: `vns-${a.id}`, kind: "VideoNotStarted",
-        employeeId: a.employeeId, employeeName: e?.fullName ?? "?",
-        planId: null, planName: "Video assignment",
-        riskLevel: "Low", detail: "Video assigned but not opened",
-        recommendation: "Send reminder",
+        employeeId: a.employeeId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+        planId: null, planName: "Video assignment", planNameAr: "تكليف فيديو",
+        riskLevel: "Low",
+        detail: "Video assigned but not opened", detailKey: "videoNotStarted",
+        recommendation: "Send reminder", recommendationKey: "reminder",
       });
     }
     if (a.viewStatus !== "NotStarted" && a.examStatus === "NotAttempted" && a.examId) {
       gaps.push({
         id: `vne-${a.id}`, kind: "VideoNoExam",
-        employeeId: a.employeeId, employeeName: e?.fullName ?? "?",
-        planId: null, planName: "Video assignment",
-        riskLevel: overdue ? "High" : "Medium", detail: "Watched video but did not take exam",
-        recommendation: "Send exam reminder",
+        employeeId: a.employeeId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+        planId: null, planName: "Video assignment", planNameAr: "تكليف فيديو",
+        riskLevel: overdue ? "High" : "Medium",
+        detail: "Watched video but did not take exam", detailKey: "videoNoExam",
+        recommendation: "Send exam reminder", recommendationKey: "examReminder",
       });
     }
     if (a.examStatus === "Failed" && a.attemptsUsed >= a.maxAttempts) {
       gaps.push({
         id: `vex-${a.id}`, kind: "ExamAttemptsExhausted",
-        employeeId: a.employeeId, employeeName: e?.fullName ?? "?",
-        planId: null, planName: "Video assignment",
-        riskLevel: "Critical", detail: `Failed ${a.attemptsUsed} attempts`,
-        recommendation: "Reset attempts after retraining; consider task suspension",
+        employeeId: a.employeeId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+        planId: null, planName: "Video assignment", planNameAr: "تكليف فيديو",
+        riskLevel: "Critical",
+        detail: `Failed ${a.attemptsUsed} attempts`, detailKey: "examFailed", detailParams: { attempts: a.attemptsUsed },
+        recommendation: "Reset attempts after retraining; consider task suspension", recommendationKey: "resetAttempts",
       });
     }
   }
@@ -517,35 +527,39 @@ router.get("/gap-analysis", async (_req, res): Promise<void> => {
     if (daysUntil < 0) {
       gaps.push({
         id: `cex-${c.id}`, kind: "CompetencyExpired",
-        employeeId: c.employeeId, employeeName: e?.fullName ?? "?",
-        planId: c.planId, planName: p?.name ?? "?",
-        riskLevel: "Critical", detail: `Competency expired ${-daysUntil} days ago`,
-        recommendation: "Schedule reassessment immediately; suspend related tasks",
+        employeeId: c.employeeId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+        planId: c.planId, planName: p?.name ?? "?", planNameAr: p?.nameAr ?? p?.name ?? "?",
+        riskLevel: "Critical",
+        detail: `Competency expired ${-daysUntil} days ago`, detailKey: "competencyExpired", detailParams: { days: -daysUntil },
+        recommendation: "Schedule reassessment immediately; suspend related tasks", recommendationKey: "scheduleReassessmentNow",
       });
     } else if (daysUntil <= 30) {
       gaps.push({
         id: `cexp-${c.id}`, kind: "CompetencyExpiring30",
-        employeeId: c.employeeId, employeeName: e?.fullName ?? "?",
-        planId: c.planId, planName: p?.name ?? "?",
-        riskLevel: "High", detail: `Competency expires in ${daysUntil} days`,
-        recommendation: "Schedule reassessment within 30 days",
+        employeeId: c.employeeId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+        planId: c.planId, planName: p?.name ?? "?", planNameAr: p?.nameAr ?? p?.name ?? "?",
+        riskLevel: "High",
+        detail: `Competency expires in ${daysUntil} days`, detailKey: "competencyExpiring", detailParams: { days: daysUntil },
+        recommendation: "Schedule reassessment within 30 days", recommendationKey: "scheduleReassessment30",
       });
     } else if (daysUntil <= 60) {
       gaps.push({
         id: `cexp-${c.id}`, kind: "CompetencyExpiring60",
-        employeeId: c.employeeId, employeeName: e?.fullName ?? "?",
-        planId: c.planId, planName: p?.name ?? "?",
-        riskLevel: "Medium", detail: `Competency expires in ${daysUntil} days`,
-        recommendation: "Plan reassessment",
+        employeeId: c.employeeId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+        planId: c.planId, planName: p?.name ?? "?", planNameAr: p?.nameAr ?? p?.name ?? "?",
+        riskLevel: "Medium",
+        detail: `Competency expires in ${daysUntil} days`, detailKey: "competencyExpiring", detailParams: { days: daysUntil },
+        recommendation: "Plan reassessment", recommendationKey: "planReassessment",
       });
     }
     if (c.status === "Pending") {
       gaps.push({
         id: `capp-${c.id}`, kind: "CompetencyPendingApproval",
-        employeeId: c.employeeId, employeeName: e?.fullName ?? "?",
-        planId: c.planId, planName: p?.name ?? "?",
-        riskLevel: "Medium", detail: "Awaiting supervisor approval",
-        recommendation: "Escalate to supervisor",
+        employeeId: c.employeeId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+        planId: c.planId, planName: p?.name ?? "?", planNameAr: p?.nameAr ?? p?.name ?? "?",
+        riskLevel: "Medium",
+        detail: "Awaiting supervisor approval", detailKey: "competencyPendingApproval",
+        recommendation: "Escalate to supervisor", recommendationKey: "escalateSupervisor",
       });
     }
   }
@@ -556,17 +570,18 @@ router.get("/gap-analysis", async (_req, res): Promise<void> => {
     const targets = (p.targetEmployeeIds ?? []) as number[];
     for (const empId of targets) {
       const e = empById.get(empId);
-      const has = certificates_global_check(empId, p.id, /* tracked below */ []);
-      // simplified: check if any competency exists
       const hasComp = competencies.some((c) => c.employeeId === empId && c.planId === p.id && c.overallResult === "Competent");
       if (!hasComp && p.requiresCompetency) {
+        const isCritical = p.riskLevel === "Critical";
         gaps.push({
           id: `mp-${p.id}-${empId}`, kind: "MandatoryNotCompleted",
-          employeeId: empId, employeeName: e?.fullName ?? "?",
-          planId: p.id, planName: p.name,
-          riskLevel: p.riskLevel === "Critical" ? "Critical" : (p.riskLevel === "High" ? "High" : "Medium"),
+          employeeId: empId, employeeName: empName(e), employeeNameAr: empNameAr(e),
+          planId: p.id, planName: p.name, planNameAr: p.nameAr ?? p.name,
+          riskLevel: isCritical ? "Critical" : (p.riskLevel === "High" ? "High" : "Medium"),
           detail: `Mandatory training "${p.name}" not completed`,
-          recommendation: p.riskLevel === "Critical" ? "Suspend related authorized tasks; assign training immediately" : "Assign training",
+          detailKey: "mandatoryNotCompleted", detailParams: { plan: p.nameAr ?? p.name, planEn: p.name },
+          recommendation: isCritical ? "Suspend related authorized tasks; assign training immediately" : "Assign training",
+          recommendationKey: isCritical ? "suspendAndAssign" : "assignTraining",
         });
       }
     }

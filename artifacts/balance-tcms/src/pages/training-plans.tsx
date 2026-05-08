@@ -18,10 +18,16 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useT } from "@/lib/i18n";
+import { useT, useLanguage } from "@/lib/i18n";
+import { useStatusLabel, useTrainingTypeLabel } from "@/lib/translations";
+import { pickName, useDisplayName } from "@/lib/display";
 
 export default function TrainingPlans() {
   const t = useT();
+  const pick = useDisplayName();
+  const statusLabel = useStatusLabel();
+  const typeLabel = useTrainingTypeLabel();
+  const { language } = useLanguage();
   const { data: plans, isLoading } = useListTrainingPlans();
   const [open, setOpen] = useState(false);
 
@@ -32,8 +38,8 @@ export default function TrainingPlans() {
       {!isLoading && (!plans || plans.length === 0) ? (
         <EmptyState
           icon={BookOpen}
-          titleKey="No plans found"
-          descriptionKey="Create your first training plan."
+          titleKey="plan.empty.title"
+          descriptionKey="plan.empty.desc"
           actionKey="action.create"
           onAction={() => setOpen(true)}
         />
@@ -42,27 +48,26 @@ export default function TrainingPlans() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Plan</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Validity</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("plan.col.plan")}</TableHead>
+                <TableHead>{t("label.type")}</TableHead>
+                <TableHead>{t("label.department")}</TableHead>
+                <TableHead>{t("label.validity")}</TableHead>
+                <TableHead>{t("label.status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {plans?.map((plan) => (
+              {plans?.map((plan: any) => (
                 <TableRow key={plan.id}>
                   <TableCell>
-                    <div className="font-medium">{plan.name}</div>
-                    <div className="text-sm text-muted-foreground" dir="rtl">{plan.nameAr}</div>
+                    <div className="font-medium">{pick(plan.name, plan.nameAr)}</div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={plan.isMandatory ? "default" : "secondary"}>{plan.trainingType}</Badge>
+                    <Badge variant={plan.isMandatory ? "default" : "secondary"}>{typeLabel(plan.trainingType)}</Badge>
                   </TableCell>
-                  <TableCell>{plan.departmentName ?? "-"}</TableCell>
-                  <TableCell>{plan.validityMonths ? `${plan.validityMonths} months` : "—"}</TableCell>
+                  <TableCell>{pick(plan.departmentName, plan.departmentNameAr) || "—"}</TableCell>
+                  <TableCell>{plan.validityMonths ? `${plan.validityMonths} ${t("label.months")}` : "—"}</TableCell>
                   <TableCell>
-                    <Badge variant={plan.status === "Active" ? "default" : "outline"}>{plan.status}</Badge>
+                    <Badge variant={plan.status === "Active" ? "default" : "outline"}>{statusLabel(plan.status)}</Badge>
                   </TableCell>
                 </TableRow>
               ))}
@@ -78,6 +83,7 @@ export default function TrainingPlans() {
 
 function PlanDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
+  const { language } = useLanguage();
   const qc = useQueryClient();
   const { data: departments } = useListDepartments();
   const [name, setName] = useState("");
@@ -97,11 +103,8 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
 
   const mut = useCreateTrainingPlan({
     mutation: {
-      onSuccess: () => {
-        qc.invalidateQueries({ queryKey: getListTrainingPlansQueryKey() });
-        onClose();
-      },
-      onError: (e: any) => setError(e?.message || "Failed to create plan"),
+      onSuccess: () => { qc.invalidateQueries({ queryKey: getListTrainingPlansQueryKey() }); onClose(); },
+      onError: (e: any) => setError(e?.message || t("error.generic")),
     },
   });
 
@@ -111,11 +114,9 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
       data: {
         name, nameAr, trainingType,
         departmentId: departmentId === "none" ? null : Number(departmentId),
-        isMandatory,
-        validityMonths: validityMonths === "" ? null : Number(validityMonths),
+        isMandatory, validityMonths: validityMonths === "" ? null : Number(validityMonths),
         requiresExam, requiresCompetency, issuesCertificate,
-        startDate, endDate, status,
-        description: description || null,
+        startDate, endDate, status, description: description || null,
       },
     });
   };
@@ -123,76 +124,76 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{t("plan.add") || "New Training Plan"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t("plan.add")}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label>Name (EN) *</Label>
+            <Label>{t("label.nameEn")} *</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} data-testid="input-plan-name-en" />
           </div>
           <div>
-            <Label>Name (AR) *</Label>
+            <Label>{t("label.nameAr")} *</Label>
             <Input value={nameAr} onChange={(e) => setNameAr(e.target.value)} dir="rtl" data-testid="input-plan-name-ar" />
           </div>
           <div>
-            <Label>Type</Label>
+            <Label>{t("label.type")}</Label>
             <Select value={trainingType} onValueChange={setTrainingType}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Initial">Initial</SelectItem>
-                <SelectItem value="Refresher">Refresher</SelectItem>
-                <SelectItem value="Corrective">Corrective</SelectItem>
-                <SelectItem value="Onboarding">Onboarding</SelectItem>
+                <SelectItem value="Initial">{t("trainingType.initial")}</SelectItem>
+                <SelectItem value="Refresher">{t("trainingType.refresher")}</SelectItem>
+                <SelectItem value="Corrective">{t("trainingType.corrective")}</SelectItem>
+                <SelectItem value="Onboarding">{t("trainingType.onboarding")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Department</Label>
+            <Label>{t("label.department")}</Label>
             <Select value={departmentId} onValueChange={setDepartmentId}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">—</SelectItem>
-                {departments?.map((d: any) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
+                {departments?.map((d: any) => <SelectItem key={d.id} value={String(d.id)}>{pickName(d.name, d.nameAr, language)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Validity (months)</Label>
+            <Label>{t("label.validityMonths")}</Label>
             <Input type="number" value={validityMonths} onChange={(e) => setValidityMonths(e.target.value === "" ? "" : Number(e.target.value))} />
           </div>
           <div>
-            <Label>Status</Label>
+            <Label>{t("label.status")}</Label>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Active">Active</SelectItem>
-                <SelectItem value="Draft">Draft</SelectItem>
-                <SelectItem value="Archived">Archived</SelectItem>
+                <SelectItem value="Active">{t("status.active")}</SelectItem>
+                <SelectItem value="Draft">{t("status.draft")}</SelectItem>
+                <SelectItem value="Archived">{t("status.archived")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Start Date</Label>
+            <Label>{t("label.startDate")}</Label>
             <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
           <div>
-            <Label>End Date</Label>
+            <Label>{t("label.endDate")}</Label>
             <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </div>
           <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={isMandatory} onCheckedChange={(v) => setIsMandatory(!!v)} /> Mandatory</label>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={requiresExam} onCheckedChange={(v) => setRequiresExam(!!v)} /> Requires Exam</label>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={requiresCompetency} onCheckedChange={(v) => setRequiresCompetency(!!v)} /> Requires Competency</label>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={issuesCertificate} onCheckedChange={(v) => setIssuesCertificate(!!v)} /> Issues Certificate</label>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={isMandatory} onCheckedChange={(v) => setIsMandatory(!!v)} /> {t("label.mandatory")}</label>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={requiresExam} onCheckedChange={(v) => setRequiresExam(!!v)} /> {t("label.requiresExam")}</label>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={requiresCompetency} onCheckedChange={(v) => setRequiresCompetency(!!v)} /> {t("label.requiresCompetency")}</label>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={issuesCertificate} onCheckedChange={(v) => setIssuesCertificate(!!v)} /> {t("label.issuesCertificate")}</label>
           </div>
           <div className="sm:col-span-2">
-            <Label>Description</Label>
+            <Label>{t("label.description")}</Label>
             <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
           </div>
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={mut.isPending || !name || !nameAr} data-testid="button-save-plan">Save</Button>
+          <Button variant="outline" onClick={onClose}>{t("action.cancel")}</Button>
+          <Button onClick={submit} disabled={mut.isPending || !name || !nameAr} data-testid="button-save-plan">{t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

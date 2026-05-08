@@ -18,10 +18,17 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useT, useLanguage } from "@/lib/i18n";
+import { useStatusLabel } from "@/lib/translations";
+import { pickName, useDisplayName } from "@/lib/display";
 
 type Crit = { name: string; result: string; notes?: string | null };
 
 export default function Competencies() {
+  const t = useT();
+  const pick = useDisplayName();
+  const statusLabel = useStatusLabel();
+  const { language } = useLanguage();
   const { data: competencies, isLoading } = useListCompetencies();
   const [open, setOpen] = useState(false);
 
@@ -32,8 +39,8 @@ export default function Competencies() {
       {!isLoading && (!competencies || competencies.length === 0) ? (
         <EmptyState
           icon={ShieldCheck}
-          titleKey="No competencies found"
-          descriptionKey="Record your first competency assessment."
+          titleKey="comp.empty.title"
+          descriptionKey="comp.empty.desc"
           actionKey="action.create"
           onAction={() => setOpen(true)}
         />
@@ -42,22 +49,22 @@ export default function Competencies() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Employee</TableHead>
-                <TableHead>Plan</TableHead>
-                <TableHead>Assessor</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Result</TableHead>
+                <TableHead>{t("comp.col.employee")}</TableHead>
+                <TableHead>{t("comp.col.plan")}</TableHead>
+                <TableHead>{t("comp.col.assessor")}</TableHead>
+                <TableHead>{t("comp.col.date")}</TableHead>
+                <TableHead>{t("comp.col.result")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {competencies?.map((comp) => (
+              {competencies?.map((comp: any) => (
                 <TableRow key={comp.id}>
-                  <TableCell className="font-medium">{comp.employeeName}</TableCell>
-                  <TableCell>{comp.planName}</TableCell>
+                  <TableCell className="font-medium">{pick(comp.employeeName, comp.employeeNameAr)}</TableCell>
+                  <TableCell>{pick(comp.planName, comp.planNameAr)}</TableCell>
                   <TableCell>{comp.assessorName}</TableCell>
-                  <TableCell>{new Date(comp.assessmentDate).toLocaleDateString()}</TableCell>
+                  <TableCell>{new Date(comp.assessmentDate).toLocaleDateString(language === "ar" ? "ar-SA" : "en-GB")}</TableCell>
                   <TableCell>
-                    <Badge variant={comp.overallResult === "Pass" ? "default" : "destructive"}>{comp.overallResult}</Badge>
+                    <Badge variant={comp.overallResult === "Pass" || comp.overallResult === "Competent" ? "default" : "destructive"}>{statusLabel(comp.overallResult)}</Badge>
                   </TableCell>
                 </TableRow>
               ))}
@@ -72,6 +79,8 @@ export default function Competencies() {
 }
 
 function CompetencyDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const { language } = useLanguage();
   const qc = useQueryClient();
   const { data: employees } = useListEmployees();
   const { data: plans } = useListTrainingPlans();
@@ -89,29 +98,21 @@ function CompetencyDialog({ onClose }: { onClose: () => void }) {
 
   const mut = useCreateCompetency({
     mutation: {
-      onSuccess: () => {
-        qc.invalidateQueries({ queryKey: getListCompetenciesQueryKey() });
-        onClose();
-      },
-      onError: (e: any) => setError(e?.message || "Failed"),
+      onSuccess: () => { qc.invalidateQueries({ queryKey: getListCompetenciesQueryKey() }); onClose(); },
+      onError: (e: any) => setError(e?.message || t("error.generic")),
     },
   });
 
   const submit = () => {
     setError(null);
     const cleanC = criteria.filter((c) => c.name.trim());
-    if (!cleanC.length) { setError("Add at least one criterion"); return; }
+    if (!cleanC.length) { setError(t("comp.errAtLeastOne")); return; }
     mut.mutate({
       data: {
-        employeeId: Number(employeeId),
-        planId: Number(planId),
-        assessorName,
-        method,
-        assessmentDate,
+        employeeId: Number(employeeId), planId: Number(planId),
+        assessorName, method, assessmentDate,
         nextAssessmentDate: nextAssessmentDate || null,
-        overallResult,
-        notes: notes || null,
-        actionPlan: actionPlan || null,
+        overallResult, notes: notes || null, actionPlan: actionPlan || null,
         criteria: cleanC.map((c) => ({ name: c.name, result: c.result, notes: c.notes || null })),
       },
     });
@@ -120,91 +121,91 @@ function CompetencyDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>New Competency Assessment</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t("comp.new")}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label>Employee *</Label>
+            <Label>{t("comp.col.employee")} *</Label>
             <Select value={employeeId} onValueChange={setEmployeeId}>
-              <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t("action.select")} /></SelectTrigger>
               <SelectContent>
-                {employees?.map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{e.fullName}</SelectItem>)}
+                {employees?.map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{pickName(e.fullName, e.fullNameAr, language)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Plan *</Label>
+            <Label>{t("comp.col.plan")} *</Label>
             <Select value={planId} onValueChange={setPlanId}>
-              <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t("action.select")} /></SelectTrigger>
               <SelectContent>
-                {plans?.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
+                {plans?.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{pickName(p.name, p.nameAr, language)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Assessor Name *</Label>
+            <Label>{t("comp.field.assessorName")} *</Label>
             <Input value={assessorName} onChange={(e) => setAssessorName(e.target.value)} />
           </div>
           <div>
-            <Label>Method</Label>
+            <Label>{t("comp.field.method")}</Label>
             <Select value={method} onValueChange={setMethod}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Direct Observation">Direct Observation</SelectItem>
-                <SelectItem value="Written Test">Written Test</SelectItem>
-                <SelectItem value="Practical Demonstration">Practical Demonstration</SelectItem>
-                <SelectItem value="Case Study">Case Study</SelectItem>
-                <SelectItem value="Blind Sample">Blind Sample</SelectItem>
+                <SelectItem value="Direct Observation">{t("method.directObservation")}</SelectItem>
+                <SelectItem value="Written Test">{t("method.writtenTest")}</SelectItem>
+                <SelectItem value="Practical Demonstration">{t("method.practicalDemonstration")}</SelectItem>
+                <SelectItem value="Case Study">{t("method.caseStudy")}</SelectItem>
+                <SelectItem value="Blind Sample">{t("method.blindSample")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Assessment Date</Label>
+            <Label>{t("comp.field.assessmentDate")}</Label>
             <Input type="date" value={assessmentDate} onChange={(e) => setAssessmentDate(e.target.value)} />
           </div>
           <div>
-            <Label>Next Assessment</Label>
+            <Label>{t("comp.field.nextAssessment")}</Label>
             <Input type="date" value={nextAssessmentDate} onChange={(e) => setNextAssessmentDate(e.target.value)} />
           </div>
           <div>
-            <Label>Overall Result</Label>
+            <Label>{t("comp.field.overall")}</Label>
             <Select value={overallResult} onValueChange={setOverallResult}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Pass">Pass</SelectItem>
-                <SelectItem value="Fail">Fail</SelectItem>
-                <SelectItem value="Conditional">Conditional</SelectItem>
+                <SelectItem value="Pass">{t("result.pass")}</SelectItem>
+                <SelectItem value="Fail">{t("result.fail")}</SelectItem>
+                <SelectItem value="Conditional">{t("result.conditional")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="sm:col-span-2">
-            <Label>Notes</Label>
+            <Label>{t("comp.field.notes")}</Label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
           <div className="sm:col-span-2">
-            <Label>Action Plan</Label>
+            <Label>{t("comp.field.actionPlan")}</Label>
             <Textarea value={actionPlan} onChange={(e) => setActionPlan(e.target.value)} rows={2} />
           </div>
         </div>
 
         <div className="space-y-2 mt-4">
           <div className="flex items-center justify-between">
-            <Label className="text-base">Criteria</Label>
+            <Label className="text-base">{t("comp.criteria")}</Label>
             <Button size="sm" variant="outline" onClick={() => setCriteria([...criteria, { name: "", result: "Met", notes: "" }])}>
-              <Plus className="w-4 h-4 me-1" /> Add
+              <Plus className="w-4 h-4 me-1" /> {t("action.add")}
             </Button>
           </div>
           {criteria.map((c, i) => (
             <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_140px_1fr_auto] gap-2 items-center">
-              <Input placeholder="Criterion name" value={c.name} onChange={(e) => setCriteria(criteria.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+              <Input placeholder={t("comp.criteriaName")} value={c.name} onChange={(e) => setCriteria(criteria.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
               <Select value={c.result} onValueChange={(v) => setCriteria(criteria.map((x, j) => j === i ? { ...x, result: v } : x))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Met">Met</SelectItem>
-                  <SelectItem value="Not Met">Not Met</SelectItem>
-                  <SelectItem value="Partial">Partial</SelectItem>
+                  <SelectItem value="Met">{t("result.met")}</SelectItem>
+                  <SelectItem value="Not Met">{t("result.notMet")}</SelectItem>
+                  <SelectItem value="Partial">{t("result.partial")}</SelectItem>
                 </SelectContent>
               </Select>
-              <Input placeholder="Notes (optional)" value={c.notes ?? ""} onChange={(e) => setCriteria(criteria.map((x, j) => j === i ? { ...x, notes: e.target.value } : x))} />
+              <Input placeholder={t("comp.notesOpt")} value={c.notes ?? ""} onChange={(e) => setCriteria(criteria.map((x, j) => j === i ? { ...x, notes: e.target.value } : x))} />
               {criteria.length > 1 && (
                 <Button size="icon" variant="ghost" onClick={() => setCriteria(criteria.filter((_, j) => j !== i))}>
                   <Trash2 className="w-4 h-4" />
@@ -216,8 +217,8 @@ function CompetencyDialog({ onClose }: { onClose: () => void }) {
 
         {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={mut.isPending || !employeeId || !planId || !assessorName} data-testid="button-save-competency">Save</Button>
+          <Button variant="outline" onClick={onClose}>{t("action.cancel")}</Button>
+          <Button onClick={submit} disabled={mut.isPending || !employeeId || !planId || !assessorName} data-testid="button-save-competency">{t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

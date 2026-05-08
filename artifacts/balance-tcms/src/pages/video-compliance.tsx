@@ -20,19 +20,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Bell, CalendarPlus, RefreshCw } from "lucide-react";
-import { useT } from "@/lib/i18n";
+import { useT, useLanguage } from "@/lib/i18n";
+import { useStatusLabel } from "@/lib/translations";
+import { pickName } from "@/lib/display";
 import { useToast } from "@/hooks/use-toast";
 
-function rowStatus(r: any) {
-  if (r.finalStatus === "Completed") return <Badge className="bg-emerald-600">Passed</Badge>;
-  if (r.examStatus === "Failed") return <Badge variant="destructive">Failed</Badge>;
-  if (r.viewStatus === "NotStarted") return <Badge variant="outline">Not Started</Badge>;
-  if (r.examStatus === "NotAttempted") return <Badge variant="secondary">Opened — No Exam</Badge>;
-  return <Badge variant="secondary">In Progress</Badge>;
+function useRowStatus() {
+  const t = useT();
+  return (r: any) => {
+    if (r.finalStatus === "Completed") return <Badge className="bg-emerald-600">{t("status.passed")}</Badge>;
+    if (r.examStatus === "Failed") return <Badge variant="destructive">{t("status.failed")}</Badge>;
+    if (r.viewStatus === "NotStarted") return <Badge variant="outline">{t("status.notStarted")}</Badge>;
+    if (r.examStatus === "NotAttempted") return <Badge variant="secondary">{t("status.openedNoExam")}</Badge>;
+    return <Badge variant="secondary">{t("status.inProgress")}</Badge>;
+  };
 }
 
 export default function VideoCompliance() {
   const t = useT();
+  const { language } = useLanguage();
+  const statusLabel = useStatusLabel();
+  const rowStatus = useRowStatus();
   const { toast } = useToast();
   const qc = useQueryClient();
 
@@ -102,21 +110,21 @@ export default function VideoCompliance() {
             <SelectTrigger><SelectValue placeholder={t("video.field.dept")} /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("compliance.allDepts")}</SelectItem>
-              {departments?.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
+              {departments?.map((d) => <SelectItem key={d.id} value={String(d.id)}>{pickName(d.name, d.nameAr, language)}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={branchId} onValueChange={setBranchId}>
             <SelectTrigger><SelectValue placeholder={t("compliance.branch")} /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("compliance.allBranches")}</SelectItem>
-              {branches?.map((b) => <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>)}
+              {branches?.map((b) => <SelectItem key={b.id} value={String(b.id)}>{pickName(b.name, b.nameAr, language)}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={videoId} onValueChange={setVideoId}>
             <SelectTrigger><SelectValue placeholder={t("compliance.video")} /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("compliance.allVideos")}</SelectItem>
-              {videos?.map((v) => <SelectItem key={v.id} value={String(v.id)}>{v.titleEn}</SelectItem>)}
+              {videos?.map((v) => <SelectItem key={v.id} value={String(v.id)}>{pickName(v.titleEn, v.titleAr, language)}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={filter} onValueChange={setFilter}>
@@ -127,8 +135,8 @@ export default function VideoCompliance() {
               <SelectItem value="openedNoExam">{t("compliance.openedNoExam")}</SelectItem>
               <SelectItem value="examsRemaining">{t("compliance.examsRemaining")}</SelectItem>
               <SelectItem value="overdue">{t("compliance.overdue")}</SelectItem>
-              <SelectItem value="passed">Passed</SelectItem>
-              <SelectItem value="failed">Failed</SelectItem>
+              <SelectItem value="passed">{t("status.passed")}</SelectItem>
+              <SelectItem value="failed">{t("status.failed")}</SelectItem>
             </SelectContent>
           </Select>
         </CardContent>
@@ -154,15 +162,15 @@ export default function VideoCompliance() {
             {filteredRows.map((r) => (
               <TableRow key={r.id} data-testid={`row-compliance-${r.id}`}>
                 <TableCell>
-                  <div className="font-medium">{r.employeeName}</div>
+                  <div className="font-medium">{pickName((r as any).employeeName, (r as any).employeeNameAr, language)}</div>
                   <div className="text-xs text-muted-foreground">{r.employeeNumber}</div>
                 </TableCell>
-                <TableCell>{r.departmentName ?? "—"}</TableCell>
-                <TableCell>{r.videoTitleEn}</TableCell>
+                <TableCell>{pickName(r.departmentName, (r as any).departmentNameAr, language) ?? "—"}</TableCell>
+                <TableCell>{pickName((r as any).videoTitleEn, (r as any).videoTitleAr, language)}</TableCell>
                 <TableCell>{r.assignedAt?.toString().slice(0, 10)}</TableCell>
                 <TableCell>
                   {r.dueDate}
-                  {(r.daysOverdue ?? 0) > 0 && <div className="text-xs text-destructive">{r.daysOverdue}d overdue</div>}
+                  {(r.daysOverdue ?? 0) > 0 && <div className="text-xs text-destructive">{t("compliance.daysOverdue").replace("{{n}}", String(r.daysOverdue))}</div>}
                 </TableCell>
                 <TableCell>{r.openCount}</TableCell>
                 <TableCell>{r.attemptsUsed}/{r.maxAttempts}</TableCell>

@@ -28,6 +28,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useLanguage, useT } from "@/lib/i18n";
+import { useStatusLabel } from "@/lib/translations";
+import { pickName } from "@/lib/display";
 import { useGetMe } from "@workspace/api-client-react";
 
 const ADMIN_ROLES = ["Super Admin", "Quality Manager", "Trainer"];
@@ -41,6 +43,7 @@ function statusVariant(s: string) {
 export default function VideoLibrary() {
   const { language } = useLanguage();
   const t = useT();
+  const statusLabel = useStatusLabel();
   const { data: me } = useGetMe();
   const isAdmin = me ? ADMIN_ROLES.includes(me.role) : false;
 
@@ -99,16 +102,13 @@ export default function VideoLibrary() {
                 <TableRow key={v.id}>
                   <TableCell>
                     <div className="font-medium">{language === "ar" ? v.titleAr : v.titleEn}</div>
-                    <div className="text-xs text-muted-foreground" dir={language === "ar" ? "ltr" : "rtl"}>
-                      {language === "ar" ? v.titleEn : v.titleAr}
-                    </div>
                   </TableCell>
-                  <TableCell>{v.departmentName ?? "—"}</TableCell>
+                  <TableCell>{pickName(v.departmentName, (v as any).departmentNameAr, language) || "—"}</TableCell>
                   <TableCell>{v.durationMinutes} {t("video.minutes")}</TableCell>
                   <TableCell>{v.dueDate}</TableCell>
                   <TableCell>{v.assignedCount ?? 0}</TableCell>
                   <TableCell>{v.examTitle ? <Badge variant="outline">{v.examTitle}</Badge> : "—"}</TableCell>
-                  <TableCell><Badge variant={statusVariant(v.status)}>{v.status}</Badge></TableCell>
+                  <TableCell><Badge variant={statusVariant(v.status)}>{statusLabel(v.status)}</Badge></TableCell>
                   <TableCell className="text-end">
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="ghost" title={t("video.preview")} onClick={() => setPreviewId(v.id)} data-testid={`button-preview-${v.id}`}>
@@ -166,6 +166,7 @@ export default function VideoLibrary() {
 
 function VideoFormDialog({ initial, departments, jobTitles, plans, onClose, onSubmit, submitting }: any) {
   const t = useT();
+  const { language } = useLanguage();
   const [titleEn, setTitleEn] = useState(initial?.titleEn ?? "");
   const [titleAr, setTitleAr] = useState(initial?.titleAr ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -219,7 +220,7 @@ function VideoFormDialog({ initial, departments, jobTitles, plans, onClose, onSu
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">—</SelectItem>
-                {departments.map((d: any) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
+                {departments.map((d: any) => <SelectItem key={d.id} value={String(d.id)}>{pickName(d.name, d.nameAr, language)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -229,7 +230,7 @@ function VideoFormDialog({ initial, departments, jobTitles, plans, onClose, onSu
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">—</SelectItem>
-                {plans.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
+                {plans.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{pickName(p.name, p.nameAr, language)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -242,9 +243,9 @@ function VideoFormDialog({ initial, departments, jobTitles, plans, onClose, onSu
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Draft">Draft</SelectItem>
-                <SelectItem value="Published">Published</SelectItem>
-                <SelectItem value="Archived">Archived</SelectItem>
+                <SelectItem value="Draft">{t("status.draft")}</SelectItem>
+                <SelectItem value="Published">{t("status.published")}</SelectItem>
+                <SelectItem value="Archived">{t("status.archived")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -269,7 +270,7 @@ function VideoFormDialog({ initial, departments, jobTitles, plans, onClose, onSu
                     checked={jobTitleIds.includes(j.id)}
                     onCheckedChange={(v) => setJobTitleIds(v ? [...jobTitleIds, j.id] : jobTitleIds.filter((x) => x !== j.id))}
                   />
-                  {j.name}
+                  {pickName(j.name, j.nameAr, language)}
                 </label>
               ))}
             </div>
@@ -313,6 +314,7 @@ function PreviewDialog({ id, onClose }: { id: number; onClose: () => void }) {
 
 function AssignDialog({ videoId, employees, exams, onClose, onAssigned }: any) {
   const t = useT();
+  const { language } = useLanguage();
   const [selected, setSelected] = useState<number[]>([]);
   const [examId, setExamId] = useState<string>("none");
   const [maxAttempts, setMaxAttempts] = useState(3);
@@ -345,7 +347,7 @@ function AssignDialog({ videoId, employees, exams, onClose, onAssigned }: any) {
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">— {t("video.assign.noExam")}</SelectItem>
-                {linkedExams.map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{e.title}</SelectItem>)}
+                {linkedExams.map((e: any) => <SelectItem key={e.id} value={String(e.id)}>{pickName(e.title, e.titleAr, language)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -362,7 +364,7 @@ function AssignDialog({ videoId, employees, exams, onClose, onAssigned }: any) {
                     checked={selected.includes(e.id)}
                     onCheckedChange={(v) => setSelected(v ? [...selected, e.id] : selected.filter((x) => x !== e.id))}
                   />
-                  <span>{e.fullName} <span className="text-muted-foreground">— {e.departmentName ?? "—"}</span></span>
+                  <span>{pickName(e.fullName, e.fullNameAr, language)} <span className="text-muted-foreground">— {pickName(e.departmentName, e.departmentNameAr, language) ?? "—"}</span></span>
                 </label>
               ))}
             </div>

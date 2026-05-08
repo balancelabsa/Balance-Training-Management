@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { useT, useLanguage } from "@/lib/i18n";
+import { pickName, useDisplayName } from "@/lib/display";
 import { errorKeyFromMutation } from "@/lib/errors";
 import { CalendarDays } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,6 +30,7 @@ const STATUS_KEY: Record<string, string> = {
 export default function TrainingSessions() {
   const t = useT();
   const { language } = useLanguage();
+  const pick = useDisplayName();
   const { data: sessions, isLoading } = useListTrainingSessions();
   const [open, setOpen] = useState(false);
 
@@ -57,9 +59,9 @@ export default function TrainingSessions() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sessions?.map((session) => (
+              {sessions?.map((session: any) => (
                 <TableRow key={session.id}>
-                  <TableCell className="font-medium">{session.planName}</TableCell>
+                  <TableCell className="font-medium">{pick(session.planName, session.planNameAr)}</TableCell>
                   <TableCell>{new Date(session.sessionDate).toLocaleDateString(language === "ar" ? "ar-SA" : "en-GB")}</TableCell>
                   <TableCell>{session.trainerName}</TableCell>
                   <TableCell>{session.location}</TableCell>
@@ -78,6 +80,7 @@ export default function TrainingSessions() {
 
 function SessionDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
+  const { language } = useLanguage();
   const qc = useQueryClient();
   const { data: plans } = useListTrainingPlans();
   const [planId, setPlanId] = useState("");
@@ -122,7 +125,7 @@ function SessionDialog({ onClose }: { onClose: () => void }) {
             <Select value={planId} onValueChange={setPlanId}>
               <SelectTrigger><SelectValue placeholder={t("label.selectPlan")} /></SelectTrigger>
               <SelectContent>
-                {plans?.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
+                {plans?.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{pickName(p.name, p.nameAr, language)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

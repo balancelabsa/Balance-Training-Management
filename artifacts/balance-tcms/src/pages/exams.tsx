@@ -8,7 +8,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
-import { useT } from "@/lib/i18n";
+import { useT, useLanguage } from "@/lib/i18n";
+import { useDisplayName, pickName } from "@/lib/display";
 import { errorKeyFromMutation } from "@/lib/errors";
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -23,6 +24,7 @@ type Q = { text: string; options: string[]; correctIndex: number };
 
 export default function Exams() {
   const t = useT();
+  const pick = useDisplayName();
   const { data: exams, isLoading } = useListExams();
   const [open, setOpen] = useState(false);
 
@@ -50,10 +52,10 @@ export default function Exams() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {exams?.map((exam) => (
+              {exams?.map((exam: any) => (
                 <TableRow key={exam.id}>
-                  <TableCell className="font-medium">{exam.title}</TableCell>
-                  <TableCell>{exam.planName}</TableCell>
+                  <TableCell className="font-medium">{pick(exam.title, exam.titleAr)}</TableCell>
+                  <TableCell>{pick(exam.planName, exam.planNameAr)}</TableCell>
                   <TableCell>{exam.durationMinutes}</TableCell>
                   <TableCell>{exam.passingScore}%</TableCell>
                 </TableRow>
@@ -70,6 +72,7 @@ export default function Exams() {
 
 function ExamDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
+  const { language } = useLanguage();
   const qc = useQueryClient();
   const { data: plans } = useListTrainingPlans();
   const [title, setTitle] = useState("");
@@ -129,7 +132,7 @@ function ExamDialog({ onClose }: { onClose: () => void }) {
             <Select value={planId} onValueChange={setPlanId}>
               <SelectTrigger><SelectValue placeholder={t("label.selectPlan")} /></SelectTrigger>
               <SelectContent>
-                {plans?.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
+                {plans?.map((p: any) => <SelectItem key={p.id} value={String(p.id)}>{pickName(p.name, p.nameAr, language)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
