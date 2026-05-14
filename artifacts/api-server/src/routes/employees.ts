@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, ilike, or, desc, sql } from "drizzle-orm";
+import { eq, and, ilike, or, desc, sql, ne } from "drizzle-orm";
 import {
   db,
   employeesTable,
@@ -12,6 +12,7 @@ import {
   competenciesTable,
   certificatesTable,
   auditLogsTable,
+  usersTable,
 } from "@workspace/db";
 import {
   ListEmployeesResponse,
@@ -20,8 +21,16 @@ import {
   GetEmployeeParams,
   GetEmployeeResponse,
   GetEmployeeProfileResponse,
+  CreateEmployeeAccountBody,
+  UpdateEmployeeAccountBody,
+  ResetEmployeePasswordBody,
+  GetEmployeeAccountResponse,
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
+import { hashPassword } from "../lib/auth";
+import { requireRole } from "../middlewares/auth";
+
+const ADMIN_ROLES = ["Super Admin", "Quality Manager"];
 
 const router: IRouter = Router();
 
@@ -228,6 +237,128 @@ router.get("/employees/:id/profile", async (req, res): Promise<void> => {
       auditLogs,
     }),
   );
+});
+
+// ============= Employee Account Management =============
+
+const accountSelect = {
+  userId: usersTable.id,
+  username: usersTable.username,
+  email: usersTable.email,
+  active: usersTable.active,
+  lastLoginAt: usersTable.lastLoginAt,
+  createdAt: usersTable.createdAt,
+};
+
+async function loadAccount(employeeId: number) {
+  const [emp] = await db.select().from(employeesTable).where(eq(employeesTable.id, employeeId));
+  if (!emp) return null;
+  const [u] = await db.select(accountSelect).from(usersTable).where(eq(usersTable.employeeId, employeeId));
+  if (!u) {
+    return {
+      employeeId,
+      hasAccount: false,
+      userId: null,
+      username: null,
+      email: emp.email ?? null,
+      active: null,
+      lastLoginAt: null,
+      createdAt: null,
+    };
+  }
+  return {
+    employeeId,
+    hasAccount: true,
+    userId: u.userId,
+    username: u.username ?? null,
+    email: u.email,
+    active: u.active,
+    lastLoginAt: u.lastLoginAt ? new Date(u.lastLoginAt).toISOString() : null,
+    createdAt: u.createdAt ? new Date(u.createdAt).toISOString() : null,
+  };
+}
+
+router.get("/employees/:id/account", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const acc = await loadAccount(id);
+  if (!acc) { res.status(404).json({ error: "Employee not found" }); return; }
+  res.json(GetEmployeeAccountResponse.parse(acc));
+});
+
+router.post("/employees/:id/account", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const p = CreateEmployeeAccountBody.safeParse(req.body);
+  if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
+  const username = p.data.username.trim();
+  const [emp] = await db.select().from(employeesTable).where(eq(employeesTable.id, id));
+  if (!emp) { res.status(404).json({ error: "Employee not found" }); return; }
+  const [existing] = await db.select().from(usersTable).where(eq(usersTable.employeeId, id));
+  if (existing) { res.status(409).json({ error: "Account already exists" }); return; }
+  const [conflict] = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(or(eq(usersTable.username, username), eq(usersTable.email, emp.email)));
+  if (conflict) { res.status(409).json({ error: "Username or email already in use" }); return; }
+  const passwordHash = await hashPassword(p.data.password);
+  const [u] = await db.insert(usersTable).values({
+    email: emp.email,
+    username,
+    passwordHash,
+    fullName: emp.fullName,
+    role: "Employee",
+    active: true,
+    employeeId: id,
+  }).returning();
+  await audit(req, "users", "create-employee-account", u.id, null, { username, employeeId: id });
+  const acc = await loadAccount(id);
+  res.status(201).json(GetEmployeeAccountResponse.parse(acc));
+});
+
+router.patch("/employees/:id/account", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const p = UpdateEmployeeAccountBody.safeParse(req.body);
+  if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
+  const [u] = await db.select().from(usersTable).where(eq(usersTable.employeeId, id));
+  if (!u) { res.status(404).json({ error: "Account not found" }); return; }
+  const patch: Record<string, unknown> = {};
+  if (typeof p.data.active === "boolean") patch.active = p.data.active;
+  if (p.data.username) {
+    const username = p.data.username.trim();
+    const [conflict] = await db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(and(eq(usersTable.username, username), ne(usersTable.id, u.id)));
+    if (conflict) { res.status(409).json({ error: "Username already in use" }); return; }
+    patch.username = username;
+  }
+  if (Object.keys(patch).length > 0) {
+    await db.update(usersTable).set(patch).where(eq(usersTable.id, u.id));
+    await audit(req, "users", "update-employee-account", u.id, null, patch);
+  }
+  const acc = await loadAccount(id);
+  res.json(GetEmployeeAccountResponse.parse(acc));
+});
+
+router.delete("/employees/:id/account", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const [u] = await db.select().from(usersTable).where(eq(usersTable.employeeId, id));
+  if (!u) { res.status(404).json({ error: "Account not found" }); return; }
+  await db.delete(usersTable).where(eq(usersTable.id, u.id));
+  await audit(req, "users", "delete-employee-account", u.id, null, { employeeId: id });
+  res.status(204).end();
+});
+
+router.post("/employees/:id/account/reset-password", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const p = ResetEmployeePasswordBody.safeParse(req.body);
+  if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
+  const [u] = await db.select().from(usersTable).where(eq(usersTable.employeeId, id));
+  if (!u) { res.status(404).json({ error: "Account not found" }); return; }
+  const passwordHash = await hashPassword(p.data.password);
+  await db.update(usersTable).set({ passwordHash }).where(eq(usersTable.id, u.id));
+  await audit(req, "users", "reset-employee-password", u.id);
+  const acc = await loadAccount(id);
+  res.json(GetEmployeeAccountResponse.parse(acc));
 });
 
 async function fetchEmployee(id: number) {

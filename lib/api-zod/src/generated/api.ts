@@ -12,24 +12,28 @@ export const HealthCheckResponse = zod.object({
 });
 
 export const LoginBody = zod.object({
-  email: zod.string(),
+  loginId: zod.string().describe("Email or username"),
   password: zod.string(),
 });
 
 export const LoginResponse = zod.object({
   id: zod.number(),
   email: zod.string(),
+  username: zod.string().nullish(),
   fullName: zod.string(),
   role: zod.string(),
   employeeId: zod.number().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
 });
 
 export const GetMeResponse = zod.object({
   id: zod.number(),
   email: zod.string(),
+  username: zod.string().nullish(),
   fullName: zod.string(),
   role: zod.string(),
   employeeId: zod.number().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
 });
 
 export const GetDashboardStatsResponse = zod.object({
@@ -213,6 +217,112 @@ export const UpdateEmployeeResponse = zod.object({
 export const DeleteEmployeeParams = zod.object({
   id: zod.coerce.number(),
 });
+
+export const GetEmployeeAccountParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetEmployeeAccountResponse = zod.object({
+  employeeId: zod.number(),
+  hasAccount: zod.boolean(),
+  userId: zod.number().nullish(),
+  username: zod.string().nullish(),
+  email: zod.string().nullish(),
+  active: zod.boolean().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
+  createdAt: zod.coerce.date().nullish(),
+});
+
+export const CreateEmployeeAccountParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const createEmployeeAccountBodyUsernameMin = 3;
+
+export const createEmployeeAccountBodyPasswordMin = 6;
+
+export const CreateEmployeeAccountBody = zod.object({
+  username: zod.string().min(createEmployeeAccountBodyUsernameMin),
+  password: zod.string().min(createEmployeeAccountBodyPasswordMin),
+});
+
+export const UpdateEmployeeAccountParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const updateEmployeeAccountBodyUsernameMin = 3;
+
+export const UpdateEmployeeAccountBody = zod.object({
+  username: zod.string().min(updateEmployeeAccountBodyUsernameMin).nullish(),
+  active: zod.boolean().nullish(),
+});
+
+export const UpdateEmployeeAccountResponse = zod.object({
+  employeeId: zod.number(),
+  hasAccount: zod.boolean(),
+  userId: zod.number().nullish(),
+  username: zod.string().nullish(),
+  email: zod.string().nullish(),
+  active: zod.boolean().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
+  createdAt: zod.coerce.date().nullish(),
+});
+
+export const DeleteEmployeeAccountParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ResetEmployeePasswordParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const resetEmployeePasswordBodyPasswordMin = 6;
+
+export const ResetEmployeePasswordBody = zod.object({
+  password: zod.string().min(resetEmployeePasswordBodyPasswordMin),
+});
+
+export const ResetEmployeePasswordResponse = zod.object({
+  employeeId: zod.number(),
+  hasAccount: zod.boolean(),
+  userId: zod.number().nullish(),
+  username: zod.string().nullish(),
+  email: zod.string().nullish(),
+  active: zod.boolean().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
+  createdAt: zod.coerce.date().nullish(),
+});
+
+export const GetPortalDashboardResponse = zod.object({
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  assignedVideos: zod.number(),
+  completedVideos: zod.number(),
+  pendingExams: zod.number(),
+  certificates: zod.number(),
+  unreadNotifications: zod.number(),
+});
+
+export const ListMyCertificatesResponseItem = zod.object({
+  id: zod.number(),
+  certificateNumber: zod.string(),
+  employeeId: zod.number(),
+  employeeName: zod.string(),
+  employeeNameAr: zod.string().optional(),
+  planId: zod.number(),
+  planName: zod.string(),
+  planNameAr: zod.string().optional(),
+  departmentName: zod.string().nullish(),
+  trainerName: zod.string().nullish(),
+  approvedBy: zod.string().nullish(),
+  issuedAt: zod.coerce.date(),
+  expiresAt: zod.coerce.date().nullish(),
+  issuedBy: zod.string(),
+  qrToken: zod.string(),
+});
+export const ListMyCertificatesResponse = zod.array(
+  ListMyCertificatesResponseItem,
+);
 
 export const GetEmployeeProfileParams = zod.object({
   id: zod.coerce.number(),

@@ -8,6 +8,8 @@ export interface AuthUser {
   role: string;
   active: boolean;
   employeeId: number | null;
+  username?: string | null;
+  lastLoginAt?: Date | null;
 }
 
 declare global {

@@ -13,6 +13,7 @@ import {
   IssueCertificateBody,
   GetCertificateResponse,
   VerifyCertificateResponse,
+  ListMyCertificatesResponse,
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
 
@@ -50,6 +51,23 @@ const sel = {
   issuedBy: certificatesTable.issuedBy,
   qrToken: certificatesTable.qrToken,
 };
+
+router.get("/portal/me/certificates", async (req, res): Promise<void> => {
+  const empId = req.user?.employeeId ?? null;
+  if (!empId) {
+    res.status(403).json({ error: "Not an employee account", code: "NOT_EMPLOYEE" });
+    return;
+  }
+  const rows = await db
+    .select(sel)
+    .from(certificatesTable)
+    .innerJoin(employeesTable, eq(certificatesTable.employeeId, employeesTable.id))
+    .innerJoin(trainingPlansTable, eq(certificatesTable.planId, trainingPlansTable.id))
+    .leftJoin(departmentsTable, eq(trainingPlansTable.departmentId, departmentsTable.id))
+    .where(eq(certificatesTable.employeeId, empId))
+    .orderBy(desc(certificatesTable.issuedAt));
+  res.json(ListMyCertificatesResponse.parse(rows));
+});
 
 router.get("/certificates", async (req, res): Promise<void> => {
   const employeeId = req.query.employeeId ? Number(req.query.employeeId) : undefined;
@@ -95,6 +113,10 @@ router.get("/certificates/:id", async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const row = await fetchCert(id);
   if (!row) { res.status(404).json({ error: "Not found" }); return; }
+  // Ownership check: Employees may only view their own certificates.
+  if (req.user?.role === "Employee" && row.employeeId !== req.user.employeeId) {
+    res.status(403).json({ error: "Forbidden" }); return;
+  }
   res.json(GetCertificateResponse.parse(row));
 });
 

@@ -37,6 +37,12 @@ import MasterDepartments from "@/pages/master-departments";
 import MasterBranches from "@/pages/master-branches";
 import MasterJobTitles from "@/pages/master-job-titles";
 import { LockedScreen } from "@/components/LockedScreen";
+import PortalShell from "@/components/PortalShell";
+import PortalDashboard from "@/pages/portal/dashboard";
+import PortalVideos from "@/pages/portal/videos";
+import PortalCertificates from "@/pages/portal/certificates";
+import PortalNotifications from "@/pages/portal/notifications";
+import PortalProfile from "@/pages/portal/profile";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -48,7 +54,7 @@ const queryClient = new QueryClient({
 });
 
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { data: user, isLoading, error } = useGetMe({
     query: { retry: false, queryKey: getGetMeQueryKey() }
   });
@@ -67,6 +73,13 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [user, isLoading, error, setLocation]);
 
+  // Force Employee accounts into the portal area; never let them touch admin routes.
+  useEffect(() => {
+    if (user && (user as any).role === "Employee" && !location.startsWith("/portal")) {
+      setLocation("/portal");
+    }
+  }, [user, location, setLocation]);
+
   if (isLoading || licenseStatus === "unknown") return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   if (!user) return null;
   // While locked, only the Platform Owner reaches the app shell.
@@ -79,7 +92,25 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
 const NotFound = () => <div className="p-8 flex items-center justify-center text-lg text-muted-foreground">404 - Not Found</div>;
 
+function PortalRoutes() {
+  return (
+    <PortalShell>
+      <Switch>
+        <Route path="/portal" component={PortalDashboard} />
+        <Route path="/portal/videos" component={PortalVideos} />
+        <Route path="/portal/certificates" component={PortalCertificates} />
+        <Route path="/portal/certificates/:id" component={CertificateView} />
+        <Route path="/portal/notifications" component={PortalNotifications} />
+        <Route path="/portal/profile" component={PortalProfile} />
+        <Route component={NotFound} />
+      </Switch>
+    </PortalShell>
+  );
+}
+
 function ProtectedRoutes() {
+  const { data: user } = useGetMe({ query: { retry: false, queryKey: getGetMeQueryKey() } });
+  if ((user as any)?.role === "Employee") return <PortalRoutes />;
   return (
     <AppShell>
       <Switch>

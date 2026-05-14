@@ -10,17 +10,71 @@ export interface HealthStatus {
 }
 
 export interface LoginBody {
-  email: string;
+  /** Email or username */
+  loginId: string;
   password: string;
 }
 
 export interface AuthUser {
   id: number;
   email: string;
+  /** @nullable */
+  username?: string | null;
   fullName: string;
   role: string;
   /** @nullable */
   employeeId?: number | null;
+  /** @nullable */
+  lastLoginAt?: string | null;
+}
+
+export interface EmployeeAccount {
+  employeeId: number;
+  hasAccount: boolean;
+  /** @nullable */
+  userId?: number | null;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  active?: boolean | null;
+  /** @nullable */
+  lastLoginAt?: string | null;
+  /** @nullable */
+  createdAt?: string | null;
+}
+
+export interface CreateEmployeeAccountBody {
+  /** @minLength 3 */
+  username: string;
+  /** @minLength 6 */
+  password: string;
+}
+
+export interface UpdateEmployeeAccountBody {
+  /**
+   * @minLength 3
+   * @nullable
+   */
+  username?: string | null;
+  /** @nullable */
+  active?: boolean | null;
+}
+
+export interface ResetEmployeePasswordBody {
+  /** @minLength 6 */
+  password: string;
+}
+
+export interface PortalDashboard {
+  employeeId: number;
+  employeeName: string;
+  assignedVideos: number;
+  completedVideos: number;
+  pendingExams: number;
+  certificates: number;
+  unreadNotifications: number;
 }
 
 export interface DashboardStats {

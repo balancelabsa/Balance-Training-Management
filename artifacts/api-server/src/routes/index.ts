@@ -42,6 +42,32 @@ router.use(platformRouter);
 
 // Everything below requires auth
 router.use(requireAuth);
+
+// RBAC: Employee role may only reach the Employee Portal endpoints (and a small
+// allow-list of self-service routes). Block all admin endpoints with 403.
+router.use((req, res, next) => {
+  if (req.user?.role !== "Employee") return next();
+  const p = req.path;
+  // Tight allow-list: portal endpoints + the specific self-service routes the
+  // portal needs. Each route still enforces its own per-row ownership checks.
+  const allowed =
+    p.startsWith("/portal/") ||
+    p === "/auth/me" ||
+    p === "/auth/logout" ||
+    p === "/notifications" ||
+    /^\/notifications\/\d+\/read$/.test(p) ||
+    /^\/certificates\/\d+$/.test(p) ||
+    p === "/video-assignments/me" ||
+    /^\/video-assignments\/\d+\/(open|start-exam|submit-exam)$/.test(p) ||
+    /^\/training-videos\/\d+$/.test(p) ||
+    p.startsWith("/uploads/");
+  if (!allowed) {
+    res.status(403).json({ error: "Forbidden: employee accounts are restricted to the portal." });
+    return;
+  }
+  next();
+});
+
 router.use(certificatesRouter);
 router.use(dashboardRouter);
 router.use(departmentsRouter);

@@ -7,6 +7,7 @@
  */
 
 export interface LoginBody {
-  email: string;
+  /** Email or username */
+  loginId: string;
   password: string;
 }

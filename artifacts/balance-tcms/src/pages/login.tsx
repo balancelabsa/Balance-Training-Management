@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  loginId: z.string().min(1),
   password: z.string().min(1),
 });
 
@@ -29,16 +29,16 @@ export default function Login() {
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { loginId: "", password: "" },
   });
 
   const onSubmit = (values: LoginFormValues) => {
     loginMutation.mutate(
       { data: values },
       {
-        onSuccess: (data) => {
+        onSuccess: (data: any) => {
           queryClient.setQueryData(getGetMeQueryKey(), data);
-          setLocation("/");
+          setLocation(data?.role === "Employee" ? "/portal" : "/");
         },
         onError: (error) => {
           toast({
@@ -86,12 +86,12 @@ export default function Login() {
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="email"
+                    name="loginId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{t("label.email")}</FormLabel>
+                        <FormLabel>{t("label.loginId")}</FormLabel>
                         <FormControl>
-                          <Input placeholder="admin@balancelab.sa" {...field} />
+                          <Input placeholder="admin@balancelab.sa / emp001" {...field} data-testid="input-loginId" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

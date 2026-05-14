@@ -161,6 +161,53 @@ paths:
       tags: [employees]
       parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
       responses: { "204": { description: Deleted } }
+  /employees/{id}/account:
+    get:
+      operationId: getEmployeeAccount
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EmployeeAccount" } } } }
+    post:
+      operationId: createEmployeeAccount
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateEmployeeAccountBody" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/EmployeeAccount" } } } }
+    patch:
+      operationId: updateEmployeeAccount
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateEmployeeAccountBody" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EmployeeAccount" } } } }
+    delete:
+      operationId: deleteEmployeeAccount
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "204": { description: Deleted } }
+  /employees/{id}/account/reset-password:
+    post:
+      operationId: resetEmployeePassword
+      tags: [employees]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ResetEmployeePasswordBody" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EmployeeAccount" } } } }
+  /portal/me/dashboard:
+    get:
+      operationId: getPortalDashboard
+      tags: [auth]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PortalDashboard" } } } }
+  /portal/me/certificates:
+    get:
+      operationId: listMyCertificates
+      tags: [certificates]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Certificate" } } } } }
+
   /employees/{id}/profile:
     get:
       operationId: getEmployeeProfile
@@ -569,9 +616,9 @@ components:
 
     LoginBody:
       type: object
-      required: [email, password]
+      required: [loginId, password]
       properties:
-        email: { type: string }
+        loginId: { type: string, description: "Email or username" }
         password: { type: string }
     AuthUser:
       type: object
@@ -579,9 +626,52 @@ components:
       properties:
         id: { type: integer }
         email: { type: string }
+        username: { type: ["string", "null"] }
         fullName: { type: string }
         role: { type: string }
         employeeId: { type: ["integer", "null"] }
+        lastLoginAt: { type: ["string", "null"], format: date-time }
+
+    EmployeeAccount:
+      type: object
+      required: [employeeId, hasAccount]
+      properties:
+        employeeId: { type: integer }
+        hasAccount: { type: boolean }
+        userId: { type: ["integer", "null"] }
+        username: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        active: { type: ["boolean", "null"] }
+        lastLoginAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: ["string", "null"], format: date-time }
+    CreateEmployeeAccountBody:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 3 }
+        password: { type: string, minLength: 6 }
+    UpdateEmployeeAccountBody:
+      type: object
+      properties:
+        username: { type: ["string", "null"], minLength: 3 }
+        active: { type: ["boolean", "null"] }
+    ResetEmployeePasswordBody:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 6 }
+
+    PortalDashboard:
+      type: object
+      required: [employeeId, employeeName, assignedVideos, completedVideos, pendingExams, certificates, unreadNotifications]
+      properties:
+        employeeId: { type: integer }
+        employeeName: { type: string }
+        assignedVideos: { type: integer }
+        completedVideos: { type: integer }
+        pendingExams: { type: integer }
+        certificates: { type: integer }
+        unreadNotifications: { type: integer }
 
     DashboardStats:
       type: object

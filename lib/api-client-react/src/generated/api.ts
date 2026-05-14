@@ -27,6 +27,7 @@ import type {
   CreateBranchBody,
   CreateCompetencyBody,
   CreateDepartmentBody,
+  CreateEmployeeAccountBody,
   CreateEmployeeBody,
   CreateExamBody,
   CreateJobTitleBody,
@@ -38,6 +39,7 @@ import type {
   Department,
   DepartmentCompliance,
   Employee,
+  EmployeeAccount,
   EmployeeProfile,
   EmployeeTrainingReport,
   Exam,
@@ -58,8 +60,10 @@ import type {
   ListVideoComplianceParams,
   LoginBody,
   Notification,
+  PortalDashboard,
   RecordAttendanceBody,
   ReportExpiringCompetenciesParams,
+  ResetEmployeePasswordBody,
   Settings,
   SubmitExamBody,
   SubmitVideoExamBody,
@@ -69,6 +73,7 @@ import type {
   TrainingVideo,
   TrainingVideoDetail,
   UpdateCompetencyBody,
+  UpdateEmployeeAccountBody,
   UpdateEmployeeBody,
   UpdateSettingsBody,
   UpdateTrainingVideoBody,
@@ -1111,6 +1116,546 @@ export const useDeleteEmployee = <
 > => {
   return useMutation(getDeleteEmployeeMutationOptions(options));
 };
+
+export const getGetEmployeeAccountUrl = (id: number) => {
+  return `/api/employees/${id}/account`;
+};
+
+export const getEmployeeAccount = async (
+  id: number,
+  options?: RequestInit,
+): Promise<EmployeeAccount> => {
+  return customFetch<EmployeeAccount>(getGetEmployeeAccountUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetEmployeeAccountQueryKey = (id: number) => {
+  return [`/api/employees/${id}/account`] as const;
+};
+
+export const getGetEmployeeAccountQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEmployeeAccount>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getEmployeeAccount>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEmployeeAccountQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getEmployeeAccount>>
+  > = ({ signal }) => getEmployeeAccount(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getEmployeeAccount>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetEmployeeAccountQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEmployeeAccount>>
+>;
+export type GetEmployeeAccountQueryError = ErrorType<unknown>;
+
+export function useGetEmployeeAccount<
+  TData = Awaited<ReturnType<typeof getEmployeeAccount>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getEmployeeAccount>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetEmployeeAccountQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateEmployeeAccountUrl = (id: number) => {
+  return `/api/employees/${id}/account`;
+};
+
+export const createEmployeeAccount = async (
+  id: number,
+  createEmployeeAccountBody: CreateEmployeeAccountBody,
+  options?: RequestInit,
+): Promise<EmployeeAccount> => {
+  return customFetch<EmployeeAccount>(getCreateEmployeeAccountUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createEmployeeAccountBody),
+  });
+};
+
+export const getCreateEmployeeAccountMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEmployeeAccount>>,
+    TError,
+    { id: number; data: BodyType<CreateEmployeeAccountBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createEmployeeAccount>>,
+  TError,
+  { id: number; data: BodyType<CreateEmployeeAccountBody> },
+  TContext
+> => {
+  const mutationKey = ["createEmployeeAccount"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createEmployeeAccount>>,
+    { id: number; data: BodyType<CreateEmployeeAccountBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createEmployeeAccount(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateEmployeeAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createEmployeeAccount>>
+>;
+export type CreateEmployeeAccountMutationBody =
+  BodyType<CreateEmployeeAccountBody>;
+export type CreateEmployeeAccountMutationError = ErrorType<unknown>;
+
+export const useCreateEmployeeAccount = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEmployeeAccount>>,
+    TError,
+    { id: number; data: BodyType<CreateEmployeeAccountBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createEmployeeAccount>>,
+  TError,
+  { id: number; data: BodyType<CreateEmployeeAccountBody> },
+  TContext
+> => {
+  return useMutation(getCreateEmployeeAccountMutationOptions(options));
+};
+
+export const getUpdateEmployeeAccountUrl = (id: number) => {
+  return `/api/employees/${id}/account`;
+};
+
+export const updateEmployeeAccount = async (
+  id: number,
+  updateEmployeeAccountBody: UpdateEmployeeAccountBody,
+  options?: RequestInit,
+): Promise<EmployeeAccount> => {
+  return customFetch<EmployeeAccount>(getUpdateEmployeeAccountUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateEmployeeAccountBody),
+  });
+};
+
+export const getUpdateEmployeeAccountMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateEmployeeAccount>>,
+    TError,
+    { id: number; data: BodyType<UpdateEmployeeAccountBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateEmployeeAccount>>,
+  TError,
+  { id: number; data: BodyType<UpdateEmployeeAccountBody> },
+  TContext
+> => {
+  const mutationKey = ["updateEmployeeAccount"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateEmployeeAccount>>,
+    { id: number; data: BodyType<UpdateEmployeeAccountBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateEmployeeAccount(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateEmployeeAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateEmployeeAccount>>
+>;
+export type UpdateEmployeeAccountMutationBody =
+  BodyType<UpdateEmployeeAccountBody>;
+export type UpdateEmployeeAccountMutationError = ErrorType<unknown>;
+
+export const useUpdateEmployeeAccount = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateEmployeeAccount>>,
+    TError,
+    { id: number; data: BodyType<UpdateEmployeeAccountBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateEmployeeAccount>>,
+  TError,
+  { id: number; data: BodyType<UpdateEmployeeAccountBody> },
+  TContext
+> => {
+  return useMutation(getUpdateEmployeeAccountMutationOptions(options));
+};
+
+export const getDeleteEmployeeAccountUrl = (id: number) => {
+  return `/api/employees/${id}/account`;
+};
+
+export const deleteEmployeeAccount = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteEmployeeAccountUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteEmployeeAccountMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteEmployeeAccount>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteEmployeeAccount>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteEmployeeAccount"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteEmployeeAccount>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteEmployeeAccount(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteEmployeeAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteEmployeeAccount>>
+>;
+
+export type DeleteEmployeeAccountMutationError = ErrorType<unknown>;
+
+export const useDeleteEmployeeAccount = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteEmployeeAccount>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteEmployeeAccount>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteEmployeeAccountMutationOptions(options));
+};
+
+export const getResetEmployeePasswordUrl = (id: number) => {
+  return `/api/employees/${id}/account/reset-password`;
+};
+
+export const resetEmployeePassword = async (
+  id: number,
+  resetEmployeePasswordBody: ResetEmployeePasswordBody,
+  options?: RequestInit,
+): Promise<EmployeeAccount> => {
+  return customFetch<EmployeeAccount>(getResetEmployeePasswordUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(resetEmployeePasswordBody),
+  });
+};
+
+export const getResetEmployeePasswordMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetEmployeePassword>>,
+    TError,
+    { id: number; data: BodyType<ResetEmployeePasswordBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resetEmployeePassword>>,
+  TError,
+  { id: number; data: BodyType<ResetEmployeePasswordBody> },
+  TContext
+> => {
+  const mutationKey = ["resetEmployeePassword"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resetEmployeePassword>>,
+    { id: number; data: BodyType<ResetEmployeePasswordBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return resetEmployeePassword(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResetEmployeePasswordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof resetEmployeePassword>>
+>;
+export type ResetEmployeePasswordMutationBody =
+  BodyType<ResetEmployeePasswordBody>;
+export type ResetEmployeePasswordMutationError = ErrorType<unknown>;
+
+export const useResetEmployeePassword = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetEmployeePassword>>,
+    TError,
+    { id: number; data: BodyType<ResetEmployeePasswordBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof resetEmployeePassword>>,
+  TError,
+  { id: number; data: BodyType<ResetEmployeePasswordBody> },
+  TContext
+> => {
+  return useMutation(getResetEmployeePasswordMutationOptions(options));
+};
+
+export const getGetPortalDashboardUrl = () => {
+  return `/api/portal/me/dashboard`;
+};
+
+export const getPortalDashboard = async (
+  options?: RequestInit,
+): Promise<PortalDashboard> => {
+  return customFetch<PortalDashboard>(getGetPortalDashboardUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPortalDashboardQueryKey = () => {
+  return [`/api/portal/me/dashboard`] as const;
+};
+
+export const getGetPortalDashboardQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortalDashboard>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPortalDashboard>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPortalDashboardQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPortalDashboard>>
+  > = ({ signal }) => getPortalDashboard({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPortalDashboard>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPortalDashboardQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortalDashboard>>
+>;
+export type GetPortalDashboardQueryError = ErrorType<unknown>;
+
+export function useGetPortalDashboard<
+  TData = Awaited<ReturnType<typeof getPortalDashboard>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPortalDashboard>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPortalDashboardQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListMyCertificatesUrl = () => {
+  return `/api/portal/me/certificates`;
+};
+
+export const listMyCertificates = async (
+  options?: RequestInit,
+): Promise<Certificate[]> => {
+  return customFetch<Certificate[]>(getListMyCertificatesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyCertificatesQueryKey = () => {
+  return [`/api/portal/me/certificates`] as const;
+};
+
+export const getListMyCertificatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyCertificates>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyCertificates>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyCertificatesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listMyCertificates>>
+  > = ({ signal }) => listMyCertificates({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMyCertificates>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListMyCertificatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyCertificates>>
+>;
+export type ListMyCertificatesQueryError = ErrorType<unknown>;
+
+export function useListMyCertificates<
+  TData = Awaited<ReturnType<typeof listMyCertificates>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyCertificates>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListMyCertificatesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 export const getGetEmployeeProfileUrl = (id: number) => {
   return `/api/employees/${id}/profile`;

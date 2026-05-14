@@ -33,6 +33,8 @@ export async function getUserBySessionToken(token: string) {
       role: usersTable.role,
       active: usersTable.active,
       employeeId: usersTable.employeeId,
+      username: usersTable.username,
+      lastLoginAt: usersTable.lastLoginAt,
     })
     .from(sessionsTable)
     .innerJoin(usersTable, eq(sessionsTable.userId, usersTable.id))

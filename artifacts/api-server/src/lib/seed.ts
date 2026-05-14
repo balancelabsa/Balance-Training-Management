@@ -184,6 +184,28 @@ export async function seedIfEmpty(): Promise<void> {
     employees.push(row);
   }
 
+  // Seed 2 sample Employee Portal accounts for the first two employees
+  const empAcc1 = await hashPassword("Employee@12345");
+  await db.insert(usersTable).values({
+    email: employees[0].email,
+    username: "emp001",
+    passwordHash: empAcc1,
+    fullName: employees[0].fullName,
+    role: "Employee",
+    active: true,
+    employeeId: employees[0].id,
+  });
+  const empAcc2 = await hashPassword("Employee@12345");
+  await db.insert(usersTable).values({
+    email: employees[1].email,
+    username: "emp002",
+    passwordHash: empAcc2,
+    fullName: employees[1].fullName,
+    role: "Employee",
+    active: true,
+    employeeId: employees[1].id,
+  });
+
   const plans = await db.insert(trainingPlansTable).values([
     {
       name: "Patient Identification & Specimen Collection",
