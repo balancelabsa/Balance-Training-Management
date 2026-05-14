@@ -24,6 +24,8 @@ import {
 } from "@workspace/db";
 import { audit } from "../lib/audit";
 import { requireRole } from "../middlewares/auth";
+import { canonicalRole, resolveEmployeeScopeFilter, ROLE_SYSTEM_ADMIN, ROLE_PLATFORM_OWNER } from "../lib/permissions";
+import { inArray } from "drizzle-orm";
 
 const ADMIN_ROLES = ["Super Admin", "Quality Manager", "Trainer"];
 const router: IRouter = Router();
@@ -283,13 +285,101 @@ router.post("/employee-task-authorizations/:id/reactivate", requireRole(...ADMIN
 });
 
 // ============ CORRECTIVE TRIGGERS ============
-router.get("/corrective-triggers", async (_req, res): Promise<void> => {
-  const rows = await db.select().from(correctiveTriggersTable).orderBy(desc(correctiveTriggersTable.createdAt));
-  res.json(rows);
+
+// Resolve a videoId for a given training plan: prefer the most recent published video on that plan.
+async function findVideoForPlan(planId: number): Promise<{ id: number; examId: number | null } | null> {
+  const { trainingVideosTable, examsTable } = await import("@workspace/db");
+  const [v] = await db.select({ id: trainingVideosTable.id })
+    .from(trainingVideosTable)
+    .where(eq(trainingVideosTable.planId, planId))
+    .orderBy(desc(trainingVideosTable.createdAt))
+    .limit(1);
+  if (!v) return null;
+  const [ex] = await db.select({ id: examsTable.id }).from(examsTable).where(eq(examsTable.videoId, v.id)).limit(1);
+  return { id: v.id, examId: ex?.id ?? null };
+}
+
+router.get("/corrective-triggers", async (req, res): Promise<void> => {
+  const userId = req.user?.id;
+  const role = req.user?.role ?? "";
+  const empId = req.user?.employeeId;
+  const canonical = canonicalRole(role);
+
+  let where = undefined as any;
+  // Employee → only own
+  if (canonical !== ROLE_SYSTEM_ADMIN && role !== ROLE_PLATFORM_OWNER) {
+    if (empId && (canonical === "Employee" || role === "Employee")) {
+      where = eq(correctiveTriggersTable.employeeId, empId);
+    } else if (userId) {
+      // Department Head / Training Supervisor → scope-filter
+      const f = await resolveEmployeeScopeFilter(userId, role);
+      if (!f.unrestricted) {
+        const orParts: any[] = [];
+        if (f.departmentIds?.length) orParts.push(inArray(employeesTable.departmentId, f.departmentIds));
+        if (f.branchIds?.length) orParts.push(inArray(employeesTable.branchId, f.branchIds));
+        if (f.jobTitleIds?.length) orParts.push(inArray(employeesTable.jobTitleId, f.jobTitleIds));
+        const allowed = await db.select({ id: employeesTable.id }).from(employeesTable)
+          .where(orParts.length ? sql`${sql.join(orParts, sql` OR `)}` : sql`false`);
+        const ids = allowed.map((e) => e.id);
+        if (!ids.length) { res.json([]); return; }
+        where = inArray(correctiveTriggersTable.employeeId, ids);
+      }
+    }
+  }
+
+  const rows = await db.select({
+    id: correctiveTriggersTable.id,
+    employeeId: correctiveTriggersTable.employeeId,
+    reason: correctiveTriggersTable.reason,
+    riskLevel: correctiveTriggersTable.riskLevel,
+    description: correctiveTriggersTable.description,
+    recommendedPlanId: correctiveTriggersTable.recommendedPlanId,
+    recommendedExamId: correctiveTriggersTable.recommendedExamId,
+    responsibleUserId: correctiveTriggersTable.responsibleUserId,
+    dueDate: correctiveTriggersTable.dueDate,
+    actionRequired: correctiveTriggersTable.actionRequired,
+    executionStatus: correctiveTriggersTable.executionStatus,
+    qualityNotes: correctiveTriggersTable.qualityNotes,
+    retrainingResult: correctiveTriggersTable.retrainingResult,
+    createdBy: correctiveTriggersTable.createdBy,
+    createdAt: correctiveTriggersTable.createdAt,
+    closedAt: correctiveTriggersTable.closedAt,
+    closeReason: correctiveTriggersTable.closeReason,
+    closedBy: correctiveTriggersTable.closedBy,
+    videoAssignmentId: correctiveTriggersTable.videoAssignmentId,
+    employeeName: employeesTable.fullName,
+  })
+    .from(correctiveTriggersTable)
+    .leftJoin(employeesTable, eq(correctiveTriggersTable.employeeId, employeesTable.id))
+    .where(where)
+    .orderBy(desc(correctiveTriggersTable.createdAt));
+
+  // Hydrate linked retraining assignment status
+  const aIds = rows.map((r) => r.videoAssignmentId).filter((x): x is number => !!x);
+  const assignments = aIds.length
+    ? await db.select({
+        id: videoAssignmentsTable.id,
+        videoId: videoAssignmentsTable.videoId,
+        examStatus: videoAssignmentsTable.examStatus,
+        finalStatus: videoAssignmentsTable.finalStatus,
+        viewStatus: videoAssignmentsTable.viewStatus,
+        attemptsUsed: videoAssignmentsTable.attemptsUsed,
+        lastScore: videoAssignmentsTable.lastScore,
+        completedAt: videoAssignmentsTable.completedAt,
+      }).from(videoAssignmentsTable).where(inArray(videoAssignmentsTable.id, aIds))
+    : [];
+  const aMap = new Map(assignments.map((a) => [a.id, a]));
+  res.json(rows.map((r) => ({
+    ...r,
+    retrainingAssignment: r.videoAssignmentId ? aMap.get(r.videoAssignmentId) ?? null : null,
+  })));
 });
 
 router.post("/corrective-triggers", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
   const b = req.body ?? {};
+  if (!b.employeeId || !b.reason) {
+    res.status(400).json({ error: "employeeId and reason required" }); return;
+  }
   const [row] = await db.insert(correctiveTriggersTable).values({
     employeeId: b.employeeId,
     reason: b.reason,
@@ -303,6 +393,34 @@ router.post("/corrective-triggers", requireRole(...ADMIN_ROLES), async (req, res
     executionStatus: "Open",
     createdBy: req.user?.id || null,
   }).returning();
+
+  // === CREATE A FRESH RETRAINING ASSIGNMENT (the heart of this feature) ===
+  // If the trigger references a plan, find that plan's most-recent video and assign it
+  // as a NEW row (assignmentKind=Corrective) so it shows up in the employee portal as
+  // a required training, completely independent of any prior completed attempt.
+  let assignmentId: number | null = null;
+  if (b.recommendedPlanId) {
+    const v = await findVideoForPlan(Number(b.recommendedPlanId));
+    if (v) {
+      const due = b.dueDate ? String(b.dueDate) : new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
+      const [na] = await db.insert(videoAssignmentsTable).values({
+        videoId: v.id,
+        employeeId: Number(b.employeeId),
+        examId: b.recommendedExamId || v.examId,
+        dueDate: due,
+        viewStatus: "NotStarted",
+        examStatus: "NotAttempted",
+        finalStatus: "Pending",
+        assignmentKind: "Corrective",
+        correctiveTriggerId: row.id,
+      }).returning();
+      assignmentId = na.id;
+      await db.update(correctiveTriggersTable)
+        .set({ videoAssignmentId: na.id })
+        .where(eq(correctiveTriggersTable.id, row.id));
+    }
+  }
+
   // Auto-suspend authorized tasks if Critical/High and a taskId provided
   if ((b.riskLevel === "Critical" || b.riskLevel === "High") && b.suspendedTaskId) {
     await db.update(employeeTaskAuthorizationsTable).set({
@@ -313,24 +431,112 @@ router.post("/corrective-triggers", requireRole(...ADMIN_ROLES), async (req, res
       eq(employeeTaskAuthorizationsTable.taskId, b.suspendedTaskId),
     ));
   }
-  // Notification to employee
+  // Notification to employee (link them to the portal videos page)
   await db.insert(notificationsTable).values({
-    kind: "corrective_retraining", title: "Corrective retraining required",
-    body: `Reason: ${b.reason}. Risk: ${b.riskLevel}.`, link: "/corrective",
+    kind: "corrective_retraining",
+    title: "Corrective retraining required",
+    body: `Reason: ${b.reason}. Risk: ${b.riskLevel}. Please complete the assigned training.`,
+    link: "/portal/videos",
   });
-  await audit(req, "corrective", "create", row.id, null, row);
-  res.json(row);
+  await audit(req, "corrective", "create", row.id, null, { ...row, videoAssignmentId: assignmentId });
+  res.json({ ...row, videoAssignmentId: assignmentId });
 });
 
 router.patch("/corrective-triggers/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
+  const [existing] = await db.select().from(correctiveTriggersTable).where(eq(correctiveTriggersTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
   const closing = req.body?.executionStatus === "Closed";
-  const [row] = await db.update(correctiveTriggersTable).set({
-    ...req.body,
-    closedAt: closing ? new Date() : null,
-  }).where(eq(correctiveTriggersTable.id, id)).returning();
-  await audit(req, "corrective", "update", id, null, row);
+
+  if (closing && existing.executionStatus !== "Closed") {
+    // Close protection: trigger may only be closed when its linked retraining assignment
+    // is Completed, OR by a System Admin / Platform Owner with a documented reason.
+    let assignmentDone = false;
+    if (existing.videoAssignmentId) {
+      const [a] = await db.select().from(videoAssignmentsTable)
+        .where(eq(videoAssignmentsTable.id, existing.videoAssignmentId));
+      assignmentDone = a?.finalStatus === "Completed";
+    }
+    const role = req.user?.role ?? "";
+    const isAdmin = canonicalRole(role) === ROLE_SYSTEM_ADMIN || role === ROLE_PLATFORM_OWNER;
+    const reason = (req.body?.closeReason ?? "").toString().trim();
+    if (!assignmentDone && !(isAdmin && reason.length >= 5)) {
+      await audit(req, "corrective", "close-blocked", id, null, { reason: "incomplete_retraining" });
+      res.status(409).json({
+        error: "Cannot close: corrective retraining not completed. Admin override requires closeReason (min 5 chars).",
+      });
+      return;
+    }
+  }
+
+  // Allowlist mutable fields — callers must not be able to spoof audit metadata
+  // (closedAt, closedBy, createdAt, createdBy, employeeId) via the PATCH body.
+  const ALLOWED = ["executionStatus", "closeReason", "qualityNotes", "retrainingResult",
+    "actionRequired", "dueDate", "responsibleUserId", "riskLevel", "description"] as const;
+  const update: Record<string, any> = {};
+  for (const k of ALLOWED) if (k in (req.body ?? {})) update[k] = (req.body as any)[k];
+  if (closing) {
+    update.closedAt = new Date();
+    update.closedBy = req.user?.id ?? null;
+  }
+  const [row] = await db.update(correctiveTriggersTable).set(update)
+    .where(eq(correctiveTriggersTable.id, id)).returning();
+  await audit(req, "corrective", closing ? "close" : "update", id, existing, row);
   res.json(row);
+});
+
+// ============ CORRECTIVE-RETRAINING REPORT ============
+router.get("/reports/corrective-retraining", requireRole(...ADMIN_ROLES), async (_req, res): Promise<void> => {
+  const triggers = await db.select({
+    id: correctiveTriggersTable.id,
+    employeeId: correctiveTriggersTable.employeeId,
+    employeeName: employeesTable.fullName,
+    reason: correctiveTriggersTable.reason,
+    riskLevel: correctiveTriggersTable.riskLevel,
+    dueDate: correctiveTriggersTable.dueDate,
+    executionStatus: correctiveTriggersTable.executionStatus,
+    createdAt: correctiveTriggersTable.createdAt,
+    closedAt: correctiveTriggersTable.closedAt,
+    videoAssignmentId: correctiveTriggersTable.videoAssignmentId,
+  })
+    .from(correctiveTriggersTable)
+    .leftJoin(employeesTable, eq(correctiveTriggersTable.employeeId, employeesTable.id))
+    .orderBy(desc(correctiveTriggersTable.createdAt));
+
+  const aIds = triggers.map((t) => t.videoAssignmentId).filter((x): x is number => !!x);
+  const assignments = aIds.length
+    ? await db.select().from(videoAssignmentsTable).where(inArray(videoAssignmentsTable.id, aIds))
+    : [];
+  const aMap = new Map(assignments.map((a) => [a.id, a]));
+  const today = new Date().toISOString().slice(0, 10);
+
+  const enriched = triggers.map((t) => {
+    const a = t.videoAssignmentId ? aMap.get(t.videoAssignmentId) : null;
+    const completed = a?.finalStatus === "Completed";
+    const overdue = !completed && t.dueDate ? String(t.dueDate) < today : false;
+    return {
+      ...t,
+      retrainingCompleted: completed,
+      latestScore: a?.lastScore ?? null,
+      attemptsUsed: a?.attemptsUsed ?? 0,
+      completedAt: a?.completedAt ?? null,
+      overdue,
+    };
+  });
+
+  // Per-employee aggregate
+  const perEmp = new Map<number, { employeeId: number; employeeName: string | null; total: number; completed: number; open: number; overdue: number }>();
+  for (const r of enriched) {
+    const k = r.employeeId;
+    const cur = perEmp.get(k) ?? { employeeId: k, employeeName: r.employeeName, total: 0, completed: 0, open: 0, overdue: 0 };
+    cur.total += 1;
+    if (r.retrainingCompleted) cur.completed += 1;
+    if (r.executionStatus !== "Closed") cur.open += 1;
+    if (r.overdue) cur.overdue += 1;
+    perEmp.set(k, cur);
+  }
+
+  res.json({ items: enriched, byEmployee: Array.from(perEmp.values()) });
 });
 
 // ============ TRAINING EFFECTIVENESS ============

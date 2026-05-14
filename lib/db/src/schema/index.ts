@@ -146,6 +146,8 @@ export const videoAssignmentsTable = pgTable("video_assignments", {
   lastScore: numeric("last_score"),
   finalStatus: text("final_status").notNull().default("Pending"),
   completedAt: timestamp("completed_at", { withTimezone: true }),
+  assignmentKind: text("assignment_kind").notNull().default("Initial"),
+  correctiveTriggerId: integer("corrective_trigger_id"),
 });
 
 export const examsTable = pgTable("exams", {
@@ -348,6 +350,9 @@ export const correctiveTriggersTable = pgTable("corrective_triggers", {
   createdBy: integer("created_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   closedAt: timestamp("closed_at", { withTimezone: true }),
+  videoAssignmentId: integer("video_assignment_id"),
+  closeReason: text("close_reason"),
+  closedBy: integer("closed_by"),
 });
 
 // ===== Training Effectiveness Evaluation =====

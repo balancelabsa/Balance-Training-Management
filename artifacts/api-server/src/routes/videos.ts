@@ -386,6 +386,24 @@ router.post("/video-assignments/:id/submit-exam", async (req, res): Promise<void
     completedAt,
   }).where(eq(videoAssignmentsTable.id, id));
 
+  // Auto-close linked corrective trigger when its retraining assignment passes,
+  // BUT only if the trigger is still Open (don't overwrite a manual close).
+  if (passed && a.correctiveTriggerId) {
+    const { correctiveTriggersTable } = await import("@workspace/db");
+    const updated = await db.update(correctiveTriggersTable).set({
+      executionStatus: "Closed",
+      retrainingResult: "Passed",
+      closedAt: now,
+      closeReason: "Auto-closed: corrective retraining completed",
+    }).where(and(
+      eq(correctiveTriggersTable.id, a.correctiveTriggerId),
+      eq(correctiveTriggersTable.executionStatus, "Open"),
+    )).returning({ id: correctiveTriggersTable.id });
+    if (updated.length) {
+      await audit(req, "corrective", "auto-close", a.correctiveTriggerId, null, { score, assignmentId: id });
+    }
+  }
+
   // Auto-issue certificate if linked plan issues certificates
   if (passed) {
     const [video] = await db.select().from(trainingVideosTable).where(eq(trainingVideosTable.id, a.videoId));
