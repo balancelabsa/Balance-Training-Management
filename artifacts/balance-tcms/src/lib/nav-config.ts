@@ -106,6 +106,9 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Settings,
     items: [
       { href: "/settings", labelKey: "nav.settings", icon: Settings },
+      { href: "/users", labelKey: "nav.users", icon: Users },
+      { href: "/roles-permissions", labelKey: "nav.rolesPermissions", icon: ShieldCheck },
+      { href: "/audit-trail", labelKey: "nav.auditTrail", icon: Activity },
     ],
   },
 ];

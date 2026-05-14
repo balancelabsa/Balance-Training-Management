@@ -492,6 +492,79 @@ paths:
       parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateUserBody" } } } }
       responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } }
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "204": { description: No Content } }
+  /users/{id}/active:
+    patch:
+      operationId: setUserActive
+      tags: [users]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SetUserActiveBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } }
+  /users/{id}/reset-password:
+    post:
+      operationId: resetUserPassword
+      tags: [users]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ResetUserPasswordBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } }
+  /users/{id}/scopes:
+    get:
+      operationId: listUserScopes
+      tags: [users]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/UserScope" } } } } } }
+    put:
+      operationId: setUserScopes
+      tags: [users]
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scopes]
+              properties:
+                scopes:
+                  type: array
+                  items: { $ref: "#/components/schemas/UserScopeInput" }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/UserScope" } } } } } }
+  /permissions:
+    get:
+      operationId: listPermissions
+      tags: [permissions]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Permission" } } } } } }
+  /role-permissions:
+    get:
+      operationId: listRolePermissions
+      tags: [permissions]
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RolePermission" } } } } } }
+    patch:
+      operationId: updateRolePermissions
+      tags: [permissions]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateRolePermissionsBody" } } } }
+      responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RolePermission" } } } } } }
+  /me/permissions:
+    get:
+      operationId: getMyPermissions
+      tags: [permissions]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [role, permissions]
+                properties:
+                  role: { type: string }
+                  permissions:
+                    type: array
+                    items: { type: string }
 
   /training-videos:
     get:
@@ -1127,27 +1200,86 @@ components:
       properties:
         id: { type: integer }
         email: { type: string }
+        username: { type: ["string", "null"] }
         fullName: { type: string }
         role: { type: string }
         active: { type: boolean }
         employeeId: { type: ["integer", "null"] }
+        lastLoginAt: { type: ["string", "null"], format: date-time }
         createdAt: { type: string, format: date-time }
     CreateUserBody:
       type: object
       required: [email, fullName, role, password]
       properties:
         email: { type: string }
+        username: { type: ["string", "null"] }
         fullName: { type: string }
         role: { type: string }
         password: { type: string }
         employeeId: { type: ["integer", "null"] }
+        scopes:
+          type: array
+          items: { $ref: "#/components/schemas/UserScopeInput" }
     UpdateUserBody:
       type: object
       properties:
         fullName: { type: ["string", "null"] }
+        username: { type: ["string", "null"] }
         role: { type: ["string", "null"] }
         active: { type: ["boolean", "null"] }
         password: { type: ["string", "null"] }
+        scopes:
+          type: ["array", "null"]
+          items: { $ref: "#/components/schemas/UserScopeInput" }
+    UserScope:
+      type: object
+      required: [id, userId, scopeType]
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        scopeType: { type: string, enum: [all, department, branch, job_title] }
+        scopeId: { type: ["integer", "null"] }
+    UserScopeInput:
+      type: object
+      required: [scopeType]
+      properties:
+        scopeType: { type: string, enum: [all, department, branch, job_title] }
+        scopeId: { type: ["integer", "null"] }
+    SetUserActiveBody:
+      type: object
+      required: [active]
+      properties:
+        active: { type: boolean }
+    ResetUserPasswordBody:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 6 }
+    Permission:
+      type: object
+      required: [key]
+      properties:
+        key: { type: string }
+    RolePermission:
+      type: object
+      required: [role, permKey, allowed]
+      properties:
+        role: { type: string }
+        permKey: { type: string }
+        allowed: { type: boolean }
+    UpdateRolePermissionsBody:
+      type: object
+      required: [updates]
+      properties:
+        updates:
+          type: array
+          items:
+            type: object
+            required: [role, permKey, allowed]
+            properties:
+              role: { type: string }
+              permKey: { type: string }
+              allowed: { type: boolean }
 
     TrainingVideo:
       type: object

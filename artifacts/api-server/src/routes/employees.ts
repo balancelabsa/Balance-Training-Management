@@ -29,6 +29,8 @@ import {
 import { audit } from "../lib/audit";
 import { hashPassword } from "../lib/auth";
 import { requireRole } from "../middlewares/auth";
+import { resolveEmployeeScopeFilter } from "../lib/permissions";
+import { inArray } from "drizzle-orm";
 
 const ADMIN_ROLES = ["Super Admin", "Quality Manager"];
 
@@ -61,6 +63,9 @@ router.get("/employees", async (req, res): Promise<void> => {
   const search = typeof req.query.search === "string" ? req.query.search : undefined;
   const departmentId = req.query.departmentId ? Number(req.query.departmentId) : undefined;
   const status = typeof req.query.status === "string" ? req.query.status : undefined;
+  const scope = req.user
+    ? await resolveEmployeeScopeFilter(req.user.id, req.user.role)
+    : { unrestricted: true };
   const where = and(
     departmentId ? eq(employeesTable.departmentId, departmentId) : undefined,
     status ? eq(employeesTable.status, status) : undefined,
@@ -72,6 +77,21 @@ router.get("/employees", async (req, res): Promise<void> => {
           ilike(employeesTable.email, `%${search}%`),
         )
       : undefined,
+    // Scope filter: if not unrestricted, the row must match at least one of the
+    // configured scope dimensions; if no dimensions are configured, deny all.
+    scope.unrestricted
+      ? undefined
+      : (() => {
+          const parts: any[] = [];
+          if (scope.departmentIds && scope.departmentIds.length > 0)
+            parts.push(inArray(employeesTable.departmentId, scope.departmentIds));
+          if (scope.branchIds && scope.branchIds.length > 0)
+            parts.push(inArray(employeesTable.branchId, scope.branchIds));
+          if (scope.jobTitleIds && scope.jobTitleIds.length > 0)
+            parts.push(inArray(employeesTable.jobTitleId, scope.jobTitleIds));
+          if (parts.length === 0) return sql`false`;
+          return or(...parts);
+        })(),
   );
   const rows = await db
     .select(employeeSelect)

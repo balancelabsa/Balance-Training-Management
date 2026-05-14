@@ -36,6 +36,9 @@ import PlatformOwner from "@/pages/platform";
 import MasterDepartments from "@/pages/master-departments";
 import MasterBranches from "@/pages/master-branches";
 import MasterJobTitles from "@/pages/master-job-titles";
+import UsersPage from "@/pages/users";
+import RolesPermissionsPage from "@/pages/roles-permissions";
+import AuditTrailPage from "@/pages/audit-trail";
 import { LockedScreen } from "@/components/LockedScreen";
 import PortalShell from "@/components/PortalShell";
 import PortalDashboard from "@/pages/portal/dashboard";
@@ -140,6 +143,9 @@ function ProtectedRoutes() {
         <Route path="/master/departments" component={MasterDepartments} />
         <Route path="/master/branches" component={MasterBranches} />
         <Route path="/master/job-titles" component={MasterJobTitles} />
+        <Route path="/users" component={UsersPage} />
+        <Route path="/roles-permissions" component={RolesPermissionsPage} />
+        <Route path="/audit-trail" component={AuditTrailPage} />
         <Route path="/platform" component={PlatformOwner} />
         <Route component={NotFound} />
       </Switch>

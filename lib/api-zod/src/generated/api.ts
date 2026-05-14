@@ -1175,20 +1175,31 @@ export const UpdateSettingsResponse = zod.object({
 export const ListUsersResponseItem = zod.object({
   id: zod.number(),
   email: zod.string(),
+  username: zod.string().nullish(),
   fullName: zod.string(),
   role: zod.string(),
   active: zod.boolean(),
   employeeId: zod.number().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
   createdAt: zod.coerce.date(),
 });
 export const ListUsersResponse = zod.array(ListUsersResponseItem);
 
 export const CreateUserBody = zod.object({
   email: zod.string(),
+  username: zod.string().nullish(),
   fullName: zod.string(),
   role: zod.string(),
   password: zod.string(),
   employeeId: zod.number().nullish(),
+  scopes: zod
+    .array(
+      zod.object({
+        scopeType: zod.enum(["all", "department", "branch", "job_title"]),
+        scopeId: zod.number().nullish(),
+      }),
+    )
+    .optional(),
 });
 
 export const UpdateUserParams = zod.object({
@@ -1197,19 +1208,147 @@ export const UpdateUserParams = zod.object({
 
 export const UpdateUserBody = zod.object({
   fullName: zod.string().nullish(),
+  username: zod.string().nullish(),
   role: zod.string().nullish(),
   active: zod.boolean().nullish(),
   password: zod.string().nullish(),
+  scopes: zod
+    .array(
+      zod.object({
+        scopeType: zod.enum(["all", "department", "branch", "job_title"]),
+        scopeId: zod.number().nullish(),
+      }),
+    )
+    .nullish(),
 });
 
 export const UpdateUserResponse = zod.object({
   id: zod.number(),
   email: zod.string(),
+  username: zod.string().nullish(),
   fullName: zod.string(),
   role: zod.string(),
   active: zod.boolean(),
   employeeId: zod.number().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
   createdAt: zod.coerce.date(),
+});
+
+export const DeleteUserParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SetUserActiveParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SetUserActiveBody = zod.object({
+  active: zod.boolean(),
+});
+
+export const SetUserActiveResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  username: zod.string().nullish(),
+  fullName: zod.string(),
+  role: zod.string(),
+  active: zod.boolean(),
+  employeeId: zod.number().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+export const ResetUserPasswordParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const resetUserPasswordBodyPasswordMin = 6;
+
+export const ResetUserPasswordBody = zod.object({
+  password: zod.string().min(resetUserPasswordBodyPasswordMin),
+});
+
+export const ResetUserPasswordResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  username: zod.string().nullish(),
+  fullName: zod.string(),
+  role: zod.string(),
+  active: zod.boolean(),
+  employeeId: zod.number().nullish(),
+  lastLoginAt: zod.coerce.date().nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+export const ListUserScopesParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListUserScopesResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.number(),
+  scopeType: zod.enum(["all", "department", "branch", "job_title"]),
+  scopeId: zod.number().nullish(),
+});
+export const ListUserScopesResponse = zod.array(ListUserScopesResponseItem);
+
+export const SetUserScopesParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SetUserScopesBody = zod.object({
+  scopes: zod.array(
+    zod.object({
+      scopeType: zod.enum(["all", "department", "branch", "job_title"]),
+      scopeId: zod.number().nullish(),
+    }),
+  ),
+});
+
+export const SetUserScopesResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.number(),
+  scopeType: zod.enum(["all", "department", "branch", "job_title"]),
+  scopeId: zod.number().nullish(),
+});
+export const SetUserScopesResponse = zod.array(SetUserScopesResponseItem);
+
+export const ListPermissionsResponseItem = zod.object({
+  key: zod.string(),
+});
+export const ListPermissionsResponse = zod.array(ListPermissionsResponseItem);
+
+export const ListRolePermissionsResponseItem = zod.object({
+  role: zod.string(),
+  permKey: zod.string(),
+  allowed: zod.boolean(),
+});
+export const ListRolePermissionsResponse = zod.array(
+  ListRolePermissionsResponseItem,
+);
+
+export const UpdateRolePermissionsBody = zod.object({
+  updates: zod.array(
+    zod.object({
+      role: zod.string(),
+      permKey: zod.string(),
+      allowed: zod.boolean(),
+    }),
+  ),
+});
+
+export const UpdateRolePermissionsResponseItem = zod.object({
+  role: zod.string(),
+  permKey: zod.string(),
+  allowed: zod.boolean(),
+});
+export const UpdateRolePermissionsResponse = zod.array(
+  UpdateRolePermissionsResponseItem,
+);
+
+export const GetMyPermissionsResponse = zod.object({
+  role: zod.string(),
+  permissions: zod.array(zod.string()),
 });
 
 export const ListTrainingVideosQueryParams = zod.object({

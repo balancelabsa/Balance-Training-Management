@@ -46,6 +46,7 @@ import type {
   ExamAttempt,
   ExamDetail,
   ExtendDueDateBody,
+  GetMyPermissions200,
   HealthStatus,
   IssueCertificateBody,
   JobTitle,
@@ -60,10 +61,15 @@ import type {
   ListVideoComplianceParams,
   LoginBody,
   Notification,
+  Permission,
   PortalDashboard,
   RecordAttendanceBody,
   ReportExpiringCompetenciesParams,
   ResetEmployeePasswordBody,
+  ResetUserPasswordBody,
+  RolePermission,
+  SetUserActiveBody,
+  SetUserScopesBody,
   Settings,
   SubmitExamBody,
   SubmitVideoExamBody,
@@ -75,10 +81,12 @@ import type {
   UpdateCompetencyBody,
   UpdateEmployeeAccountBody,
   UpdateEmployeeBody,
+  UpdateRolePermissionsBody,
   UpdateSettingsBody,
   UpdateTrainingVideoBody,
   UpdateUserBody,
   User,
+  UserScope,
   VideoAssignment,
   VideoComplianceRow,
   VideoDashboardStats,
@@ -5199,6 +5207,692 @@ export const useUpdateUser = <
 > => {
   return useMutation(getUpdateUserMutationOptions(options));
 };
+
+export const getDeleteUserUrl = (id: number) => {
+  return `/api/users/${id}`;
+};
+
+export const deleteUser = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteUserUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteUserMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteUser>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteUser>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteUser"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteUser>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteUser(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteUser>>
+>;
+
+export type DeleteUserMutationError = ErrorType<unknown>;
+
+export const useDeleteUser = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteUser>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteUser>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteUserMutationOptions(options));
+};
+
+export const getSetUserActiveUrl = (id: number) => {
+  return `/api/users/${id}/active`;
+};
+
+export const setUserActive = async (
+  id: number,
+  setUserActiveBody: SetUserActiveBody,
+  options?: RequestInit,
+): Promise<User> => {
+  return customFetch<User>(getSetUserActiveUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(setUserActiveBody),
+  });
+};
+
+export const getSetUserActiveMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setUserActive>>,
+    TError,
+    { id: number; data: BodyType<SetUserActiveBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setUserActive>>,
+  TError,
+  { id: number; data: BodyType<SetUserActiveBody> },
+  TContext
+> => {
+  const mutationKey = ["setUserActive"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setUserActive>>,
+    { id: number; data: BodyType<SetUserActiveBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setUserActive(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetUserActiveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setUserActive>>
+>;
+export type SetUserActiveMutationBody = BodyType<SetUserActiveBody>;
+export type SetUserActiveMutationError = ErrorType<unknown>;
+
+export const useSetUserActive = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setUserActive>>,
+    TError,
+    { id: number; data: BodyType<SetUserActiveBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setUserActive>>,
+  TError,
+  { id: number; data: BodyType<SetUserActiveBody> },
+  TContext
+> => {
+  return useMutation(getSetUserActiveMutationOptions(options));
+};
+
+export const getResetUserPasswordUrl = (id: number) => {
+  return `/api/users/${id}/reset-password`;
+};
+
+export const resetUserPassword = async (
+  id: number,
+  resetUserPasswordBody: ResetUserPasswordBody,
+  options?: RequestInit,
+): Promise<User> => {
+  return customFetch<User>(getResetUserPasswordUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(resetUserPasswordBody),
+  });
+};
+
+export const getResetUserPasswordMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetUserPassword>>,
+    TError,
+    { id: number; data: BodyType<ResetUserPasswordBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resetUserPassword>>,
+  TError,
+  { id: number; data: BodyType<ResetUserPasswordBody> },
+  TContext
+> => {
+  const mutationKey = ["resetUserPassword"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resetUserPassword>>,
+    { id: number; data: BodyType<ResetUserPasswordBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return resetUserPassword(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResetUserPasswordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof resetUserPassword>>
+>;
+export type ResetUserPasswordMutationBody = BodyType<ResetUserPasswordBody>;
+export type ResetUserPasswordMutationError = ErrorType<unknown>;
+
+export const useResetUserPassword = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetUserPassword>>,
+    TError,
+    { id: number; data: BodyType<ResetUserPasswordBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof resetUserPassword>>,
+  TError,
+  { id: number; data: BodyType<ResetUserPasswordBody> },
+  TContext
+> => {
+  return useMutation(getResetUserPasswordMutationOptions(options));
+};
+
+export const getListUserScopesUrl = (id: number) => {
+  return `/api/users/${id}/scopes`;
+};
+
+export const listUserScopes = async (
+  id: number,
+  options?: RequestInit,
+): Promise<UserScope[]> => {
+  return customFetch<UserScope[]>(getListUserScopesUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListUserScopesQueryKey = (id: number) => {
+  return [`/api/users/${id}/scopes`] as const;
+};
+
+export const getListUserScopesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUserScopes>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listUserScopes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListUserScopesQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUserScopes>>> = ({
+    signal,
+  }) => listUserScopes(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUserScopes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListUserScopesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUserScopes>>
+>;
+export type ListUserScopesQueryError = ErrorType<unknown>;
+
+export function useListUserScopes<
+  TData = Awaited<ReturnType<typeof listUserScopes>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listUserScopes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListUserScopesQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getSetUserScopesUrl = (id: number) => {
+  return `/api/users/${id}/scopes`;
+};
+
+export const setUserScopes = async (
+  id: number,
+  setUserScopesBody: SetUserScopesBody,
+  options?: RequestInit,
+): Promise<UserScope[]> => {
+  return customFetch<UserScope[]>(getSetUserScopesUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(setUserScopesBody),
+  });
+};
+
+export const getSetUserScopesMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setUserScopes>>,
+    TError,
+    { id: number; data: BodyType<SetUserScopesBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setUserScopes>>,
+  TError,
+  { id: number; data: BodyType<SetUserScopesBody> },
+  TContext
+> => {
+  const mutationKey = ["setUserScopes"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setUserScopes>>,
+    { id: number; data: BodyType<SetUserScopesBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setUserScopes(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetUserScopesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setUserScopes>>
+>;
+export type SetUserScopesMutationBody = BodyType<SetUserScopesBody>;
+export type SetUserScopesMutationError = ErrorType<unknown>;
+
+export const useSetUserScopes = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setUserScopes>>,
+    TError,
+    { id: number; data: BodyType<SetUserScopesBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setUserScopes>>,
+  TError,
+  { id: number; data: BodyType<SetUserScopesBody> },
+  TContext
+> => {
+  return useMutation(getSetUserScopesMutationOptions(options));
+};
+
+export const getListPermissionsUrl = () => {
+  return `/api/permissions`;
+};
+
+export const listPermissions = async (
+  options?: RequestInit,
+): Promise<Permission[]> => {
+  return customFetch<Permission[]>(getListPermissionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPermissionsQueryKey = () => {
+  return [`/api/permissions`] as const;
+};
+
+export const getListPermissionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPermissions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPermissions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPermissionsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPermissions>>> = ({
+    signal,
+  }) => listPermissions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPermissions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPermissionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPermissions>>
+>;
+export type ListPermissionsQueryError = ErrorType<unknown>;
+
+export function useListPermissions<
+  TData = Awaited<ReturnType<typeof listPermissions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPermissions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPermissionsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListRolePermissionsUrl = () => {
+  return `/api/role-permissions`;
+};
+
+export const listRolePermissions = async (
+  options?: RequestInit,
+): Promise<RolePermission[]> => {
+  return customFetch<RolePermission[]>(getListRolePermissionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRolePermissionsQueryKey = () => {
+  return [`/api/role-permissions`] as const;
+};
+
+export const getListRolePermissionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRolePermissions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRolePermissions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRolePermissionsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listRolePermissions>>
+  > = ({ signal }) => listRolePermissions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRolePermissions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRolePermissionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRolePermissions>>
+>;
+export type ListRolePermissionsQueryError = ErrorType<unknown>;
+
+export function useListRolePermissions<
+  TData = Awaited<ReturnType<typeof listRolePermissions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRolePermissions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRolePermissionsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getUpdateRolePermissionsUrl = () => {
+  return `/api/role-permissions`;
+};
+
+export const updateRolePermissions = async (
+  updateRolePermissionsBody: UpdateRolePermissionsBody,
+  options?: RequestInit,
+): Promise<RolePermission[]> => {
+  return customFetch<RolePermission[]>(getUpdateRolePermissionsUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateRolePermissionsBody),
+  });
+};
+
+export const getUpdateRolePermissionsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRolePermissions>>,
+    TError,
+    { data: BodyType<UpdateRolePermissionsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateRolePermissions>>,
+  TError,
+  { data: BodyType<UpdateRolePermissionsBody> },
+  TContext
+> => {
+  const mutationKey = ["updateRolePermissions"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateRolePermissions>>,
+    { data: BodyType<UpdateRolePermissionsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateRolePermissions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateRolePermissionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateRolePermissions>>
+>;
+export type UpdateRolePermissionsMutationBody =
+  BodyType<UpdateRolePermissionsBody>;
+export type UpdateRolePermissionsMutationError = ErrorType<unknown>;
+
+export const useUpdateRolePermissions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRolePermissions>>,
+    TError,
+    { data: BodyType<UpdateRolePermissionsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateRolePermissions>>,
+  TError,
+  { data: BodyType<UpdateRolePermissionsBody> },
+  TContext
+> => {
+  return useMutation(getUpdateRolePermissionsMutationOptions(options));
+};
+
+export const getGetMyPermissionsUrl = () => {
+  return `/api/me/permissions`;
+};
+
+export const getMyPermissions = async (
+  options?: RequestInit,
+): Promise<GetMyPermissions200> => {
+  return customFetch<GetMyPermissions200>(getGetMyPermissionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMyPermissionsQueryKey = () => {
+  return [`/api/me/permissions`] as const;
+};
+
+export const getGetMyPermissionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMyPermissions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyPermissions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMyPermissionsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMyPermissions>>
+  > = ({ signal }) => getMyPermissions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMyPermissions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMyPermissionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMyPermissions>>
+>;
+export type GetMyPermissionsQueryError = ErrorType<unknown>;
+
+export function useGetMyPermissions<
+  TData = Awaited<ReturnType<typeof getMyPermissions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyPermissions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMyPermissionsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 export const getListTrainingVideosUrl = (params?: ListTrainingVideosParams) => {
   const normalizedParams = new URLSearchParams();

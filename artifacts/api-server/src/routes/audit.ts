@@ -2,10 +2,11 @@ import { Router, type IRouter } from "express";
 import { eq, and, desc } from "drizzle-orm";
 import { db, auditLogsTable } from "@workspace/db";
 import { ListAuditLogsResponse } from "@workspace/api-zod";
+import { requirePerm, PERMISSIONS } from "../lib/permissions";
 
 const router: IRouter = Router();
 
-router.get("/audit-logs", async (req, res): Promise<void> => {
+router.get("/audit-logs", requirePerm(PERMISSIONS.AUDIT_VIEW), async (req, res): Promise<void> => {
   const moduleQ = typeof req.query.module === "string" ? req.query.module : undefined;
   const userId = req.query.userId ? Number(req.query.userId) : undefined;
   const where = and(

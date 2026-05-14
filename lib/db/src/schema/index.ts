@@ -8,6 +8,7 @@ import {
   date,
   numeric,
   jsonb,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 
 export const usersTable = pgTable("users", {
@@ -416,6 +417,26 @@ export const licenseTable = pgTable("license", {
   lockedBy: text("locked_by"),
   lockReason: text("lock_reason"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const rolePermissionsTable = pgTable(
+  "role_permissions",
+  {
+    role: text("role").notNull(),
+    permKey: text("perm_key").notNull(),
+    allowed: boolean("allowed").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.role, t.permKey] }),
+  }),
+);
+
+export const userScopesTable = pgTable("user_scopes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  scopeType: text("scope_type").notNull(), // 'all' | 'department' | 'branch' | 'job_title'
+  scopeId: integer("scope_id"),
 });
 
 export const settingsTable = pgTable("settings", {

@@ -5,14 +5,19 @@
  * Balance Training & Competency Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { UserScopeInput } from "./userScopeInput";
 
 export interface UpdateUserBody {
   /** @nullable */
   fullName?: string | null;
+  /** @nullable */
+  username?: string | null;
   /** @nullable */
   role?: string | null;
   /** @nullable */
   active?: boolean | null;
   /** @nullable */
   password?: string | null;
+  /** @nullable */
+  scopes?: UserScopeInput[] | null;
 }

@@ -39,12 +39,22 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 }
 
 export function requireRole(...roles: string[]) {
-  return (req: Request, res: Response, next: NextFunction): void => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (!req.user) {
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
     if (!roles.includes(req.user.role)) {
+      // Log unauthorized attempts to the audit trail.
+      try {
+        const { audit } = await import("../lib/audit");
+        await audit(req, "security", "unauthorized-access", req.user.id, null, {
+          path: req.path,
+          method: req.method,
+          requiredRoles: roles,
+          role: req.user.role,
+        });
+      } catch { /* swallow */ }
       res.status(403).json({ error: "Forbidden" });
       return;
     }

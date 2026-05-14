@@ -13,10 +13,11 @@ import {
   ReportExpiringCompetenciesResponse,
 } from "@workspace/api-zod";
 import { sql } from "drizzle-orm";
+import { requirePerm, PERMISSIONS } from "../lib/permissions";
 
 const router: IRouter = Router();
 
-router.get("/reports/training-by-employee", async (_req, res): Promise<void> => {
+router.get("/reports/training-by-employee", requirePerm(PERMISSIONS.REPORTS_VIEW), async (_req, res): Promise<void> => {
   const rows = await db
     .select({
       employeeId: employeesTable.id,
@@ -45,7 +46,7 @@ router.get("/reports/training-by-employee", async (_req, res): Promise<void> => 
   res.json(ReportTrainingByEmployeeResponse.parse(result));
 });
 
-router.get("/reports/expiring-competencies", async (req, res): Promise<void> => {
+router.get("/reports/expiring-competencies", requirePerm(PERMISSIONS.REPORTS_VIEW), async (req, res): Promise<void> => {
   const days = req.query.daysAhead ? Number(req.query.daysAhead) : 60;
   const now = new Date();
   const ahead = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);

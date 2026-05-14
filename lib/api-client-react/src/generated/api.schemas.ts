@@ -553,32 +553,106 @@ export interface UpdateSettingsBody {
 export interface User {
   id: number;
   email: string;
+  /** @nullable */
+  username?: string | null;
   fullName: string;
   role: string;
   active: boolean;
   /** @nullable */
   employeeId?: number | null;
+  /** @nullable */
+  lastLoginAt?: string | null;
   createdAt: string;
+}
+
+export type UserScopeInputScopeType =
+  (typeof UserScopeInputScopeType)[keyof typeof UserScopeInputScopeType];
+
+export const UserScopeInputScopeType = {
+  all: "all",
+  department: "department",
+  branch: "branch",
+  job_title: "job_title",
+} as const;
+
+export interface UserScopeInput {
+  scopeType: UserScopeInputScopeType;
+  /** @nullable */
+  scopeId?: number | null;
 }
 
 export interface CreateUserBody {
   email: string;
+  /** @nullable */
+  username?: string | null;
   fullName: string;
   role: string;
   password: string;
   /** @nullable */
   employeeId?: number | null;
+  scopes?: UserScopeInput[];
 }
 
 export interface UpdateUserBody {
   /** @nullable */
   fullName?: string | null;
   /** @nullable */
+  username?: string | null;
+  /** @nullable */
   role?: string | null;
   /** @nullable */
   active?: boolean | null;
   /** @nullable */
   password?: string | null;
+  /** @nullable */
+  scopes?: UserScopeInput[] | null;
+}
+
+export type UserScopeScopeType =
+  (typeof UserScopeScopeType)[keyof typeof UserScopeScopeType];
+
+export const UserScopeScopeType = {
+  all: "all",
+  department: "department",
+  branch: "branch",
+  job_title: "job_title",
+} as const;
+
+export interface UserScope {
+  id: number;
+  userId: number;
+  scopeType: UserScopeScopeType;
+  /** @nullable */
+  scopeId?: number | null;
+}
+
+export interface SetUserActiveBody {
+  active: boolean;
+}
+
+export interface ResetUserPasswordBody {
+  /** @minLength 6 */
+  password: string;
+}
+
+export interface Permission {
+  key: string;
+}
+
+export interface RolePermission {
+  role: string;
+  permKey: string;
+  allowed: boolean;
+}
+
+export type UpdateRolePermissionsBodyUpdatesItem = {
+  role: string;
+  permKey: string;
+  allowed: boolean;
+};
+
+export interface UpdateRolePermissionsBody {
+  updates: UpdateRolePermissionsBodyUpdatesItem[];
 }
 
 export type TrainingVideoAttachmentsItem = {
@@ -807,6 +881,15 @@ export type ListCertificatesParams = {
 export type ListAuditLogsParams = {
   module?: string;
   userId?: number;
+};
+
+export type SetUserScopesBody = {
+  scopes: UserScopeInput[];
+};
+
+export type GetMyPermissions200 = {
+  role: string;
+  permissions: string[];
 };
 
 export type ListTrainingVideosParams = {

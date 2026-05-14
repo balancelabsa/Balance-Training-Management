@@ -9,10 +9,14 @@
 export interface User {
   id: number;
   email: string;
+  /** @nullable */
+  username?: string | null;
   fullName: string;
   role: string;
   active: boolean;
   /** @nullable */
   employeeId?: number | null;
+  /** @nullable */
+  lastLoginAt?: Date | null;
   createdAt: Date;
 }

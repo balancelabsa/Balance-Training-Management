@@ -33,11 +33,13 @@ router.post("/auth/login", async (req, res): Promise<void> => {
     .from(usersTable)
     .where(or(eq(usersTable.email, loginId), eq(usersTable.username, loginId)));
   if (!user || !user.active) {
+    await audit(req, "auth", "login-failed", null, null, { loginId, reason: !user ? "unknown-user" : "inactive" });
     res.status(401).json({ error: "Invalid credentials", code: "INVALID_CREDENTIALS" });
     return;
   }
   const ok = await verifyPassword(parsed.data.password, user.passwordHash);
   if (!ok) {
+    await audit(req, "auth", "login-failed", user.id, null, { loginId, reason: "bad-password" });
     res.status(401).json({ error: "Invalid credentials", code: "INVALID_CREDENTIALS" });
     return;
   }

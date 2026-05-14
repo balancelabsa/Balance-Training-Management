@@ -25,6 +25,8 @@ app.listen(port, async (err) => {
   logger.info({ port }, "Server listening");
   try {
     await seedIfEmpty();
+    const { seedRolePermissions } = await import("./lib/permissions");
+    await seedRolePermissions();
   } catch (e) {
     logger.error({ err: e }, "Seed failed");
   }
