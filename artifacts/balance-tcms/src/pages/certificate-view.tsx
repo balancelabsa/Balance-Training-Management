@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams, Link } from "wouter";
 import { useGetCertificate, getGetCertificateQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Printer, ArrowLeft, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Printer, ArrowLeft, Loader2, Eye, Download, X } from "lucide-react";
 import QRCode from "qrcode";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 import { useLanguage } from "@/lib/i18n";
 
 type Branding = {
@@ -20,6 +23,11 @@ type Branding = {
   certificateFooter: string | null;
 };
 
+// A4 landscape at 96 DPI = 1123 x 794 px. Render at this size; PDF export uses scale 2.
+const PAGE_W = 1123;
+const PAGE_H = 794;
+const SAFE = 36; // safe-area inset in px (≥30 as required)
+
 export default function CertificateView() {
   const { id } = useParams<{ id: string }>();
   const { language } = useLanguage();
@@ -29,6 +37,11 @@ export default function CertificateView() {
   });
   const [branding, setBranding] = useState<Branding | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [generating, setGenerating] = useState(false);
+
+  const captureRef = useRef<HTMLDivElement>(null);
+  const previewCaptureRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void fetch("/api/branding", { credentials: "include" })
@@ -42,6 +55,32 @@ export default function CertificateView() {
     void QRCode.toDataURL(verifyUrl, { width: 220, margin: 1 }).then(setQrDataUrl);
   }, [cert?.qrToken]);
 
+  const downloadPdf = async (sourceNode: HTMLDivElement | null) => {
+    if (!sourceNode || !cert) return;
+    setGenerating(true);
+    try {
+      const canvas = await html2canvas(sourceNode, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#fffdf6",
+        windowWidth: PAGE_W,
+        windowHeight: PAGE_H,
+      });
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      // A4 landscape = 297 x 210 mm. Fill the entire page so nothing overflows to a 2nd page.
+      pdf.addImage(imgData, "JPEG", 0, 0, 297, 210, undefined, "FAST");
+      // Defensive: jsPDF starts with one page; we never call addPage. Verify count.
+      if (pdf.getNumberOfPages() !== 1) {
+        // Should never happen, but if it does, drop extra pages.
+        while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
+      }
+      pdf.save(`${cert.certificateNumber || "certificate"}.pdf`);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   if (isLoading || !cert) {
     return (
       <div className="flex items-center justify-center min-h-[40vh]">
@@ -52,70 +91,219 @@ export default function CertificateView() {
 
   const issued = new Date(cert.issuedAt);
   const expires = cert.expiresAt ? new Date(cert.expiresAt) : null;
-  const fmt = (d: Date) => d.toLocaleDateString(language === "ar" ? "ar-SA" : "en-GB", { year: "numeric", month: "long", day: "numeric" });
+  const fmt = (d: Date) =>
+    d.toLocaleDateString(language === "ar" ? "ar-SA" : "en-GB", { year: "numeric", month: "long", day: "numeric" });
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between no-print">
+      <div className="flex items-center justify-between gap-2 no-print flex-wrap">
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/certificates"><ArrowLeft className="w-4 h-4 mr-1.5" /> {language === "ar" ? "رجوع" : "Back"}</Link>
+          <Link href="/certificates">
+            <ArrowLeft className="w-4 h-4 mr-1.5 rtl:ml-1.5 rtl:mr-0" />
+            {language === "ar" ? "رجوع" : "Back"}
+          </Link>
         </Button>
-        <Button onClick={() => window.print()} data-testid="button-print">
-          <Printer className="w-4 h-4 mr-2" /> {language === "ar" ? "طباعة" : "Print Certificate"}
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" onClick={() => setPreviewOpen(true)} data-testid="button-preview">
+            <Eye className="w-4 h-4 mr-2 rtl:ml-2 rtl:mr-0" />
+            {language === "ar" ? "معاينة الشهادة" : "Preview Certificate"}
+          </Button>
+          <Button variant="outline" onClick={() => window.print()} data-testid="button-print">
+            <Printer className="w-4 h-4 mr-2 rtl:ml-2 rtl:mr-0" />
+            {language === "ar" ? "طباعة" : "Print"}
+          </Button>
+          <Button onClick={() => void downloadPdf(captureRef.current)} disabled={generating} data-testid="button-download-pdf">
+            <Download className="w-4 h-4 mr-2 rtl:ml-2 rtl:mr-0" />
+            {generating
+              ? language === "ar" ? "جارٍ التحضير…" : "Preparing…"
+              : language === "ar" ? "تحميل PDF" : "Download PDF"}
+          </Button>
+        </div>
       </div>
 
-      <div className="print-area mx-auto" data-testid="certificate-paper">
-        <CertificateBody cert={cert} branding={branding} qrDataUrl={qrDataUrl} fmt={fmt} expires={expires} issued={issued} />
-      </div>
+      {/* Scaled wrapper so the fixed-size 1123x794 sheet fits any container. */}
+      <ScaledStage>
+        <div ref={captureRef} className="cert-sheet" data-testid="certificate-paper">
+          <CertificateBody
+            cert={cert}
+            branding={branding}
+            qrDataUrl={qrDataUrl}
+            fmt={fmt}
+            expires={expires}
+            issued={issued}
+          />
+        </div>
+      </ScaledStage>
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-[1180px] p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle>{language === "ar" ? "معاينة الشهادة" : "Certificate Preview"}</DialogTitle>
+          </DialogHeader>
+          <ScaledStage>
+            <div ref={previewCaptureRef} className="cert-sheet">
+              <CertificateBody
+                cert={cert}
+                branding={branding}
+                qrDataUrl={qrDataUrl}
+                fmt={fmt}
+                expires={expires}
+                issued={issued}
+              />
+            </div>
+          </ScaledStage>
+          <div className="flex items-center justify-end gap-2 pt-2 flex-wrap">
+            <Button variant="ghost" onClick={() => setPreviewOpen(false)} data-testid="button-preview-close">
+              <X className="w-4 h-4 mr-2 rtl:ml-2 rtl:mr-0" />
+              {language === "ar" ? "إغلاق" : "Close"}
+            </Button>
+            <Button variant="outline" onClick={() => window.print()} data-testid="button-preview-print">
+              <Printer className="w-4 h-4 mr-2 rtl:ml-2 rtl:mr-0" />
+              {language === "ar" ? "طباعة" : "Print"}
+            </Button>
+            <Button
+              onClick={() => void downloadPdf(previewCaptureRef.current ?? captureRef.current)}
+              disabled={generating}
+              data-testid="button-preview-download"
+            >
+              <Download className="w-4 h-4 mr-2 rtl:ml-2 rtl:mr-0" />
+              {generating
+                ? language === "ar" ? "جارٍ التحضير…" : "Preparing…"
+                : language === "ar" ? "تحميل PDF" : "Download PDF"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <style>{`
-        .print-area {
+        .cert-stage {
           width: 100%;
-          max-width: 1100px;
-          aspect-ratio: 1.414 / 1;
+          display: flex;
+          justify-content: center;
+        }
+        .cert-stage-inner {
+          /* width set inline based on scale */
+          position: relative;
+        }
+        .cert-sheet {
+          width: ${PAGE_W}px;
+          height: ${PAGE_H}px;
           background: #fffdf6;
           color: #1a1a1a;
           position: relative;
+          overflow: hidden;
           box-shadow: 0 25px 50px -12px rgba(0,0,0,.25);
+          /* Use system Arabic-capable fonts so RTL shaping works correctly. */
+          font-family: "Segoe UI", "Noto Naskh Arabic", "Tahoma", system-ui, -apple-system, Arial, sans-serif;
+        }
+        .cert-border-outer { position: absolute; inset: 18px; border: 3px double #b8860b; pointer-events: none; }
+        .cert-border-inner { position: absolute; inset: 30px; border: 1px solid #b8860b; pointer-events: none; }
+        .cert-corner { position: absolute; width: 60px; height: 60px; border: 2px solid #b8860b; pointer-events: none; }
+        .cert-content {
+          position: absolute;
+          inset: ${SAFE}px;
+          z-index: 2;
+          display: flex;
+          flex-direction: column;
           overflow: hidden;
         }
-        .cert-border-outer {
-          position: absolute; inset: 18px;
-          border: 3px double #b8860b;
-          pointer-events: none;
-        }
-        .cert-border-inner {
-          position: absolute; inset: 30px;
-          border: 1px solid #b8860b;
-          pointer-events: none;
-        }
-        .cert-corner {
-          position: absolute; width: 60px; height: 60px;
-          border: 2px solid #b8860b;
-          pointer-events: none;
-        }
-        .cert-content {
-          position: relative; z-index: 2;
-          padding: 56px 72px 48px;
-          height: 100%;
-          display: flex; flex-direction: column;
-        }
-        .cert-watermark {
-          position: absolute; inset: 0; display: flex;
-          align-items: center; justify-content: center;
-          opacity: .04; pointer-events: none; z-index: 1;
-        }
+        .cert-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: .04; pointer-events: none; z-index: 1; }
         .cert-watermark img { max-width: 60%; max-height: 60%; }
         @media print {
           @page { size: A4 landscape; margin: 0; }
-          html, body { background: white !important; }
+          html, body { background: white !important; margin: 0 !important; padding: 0 !important; }
           body * { visibility: hidden; }
-          .print-area, .print-area * { visibility: visible; }
-          .print-area { position: absolute; top: 0; left: 0; box-shadow: none !important; max-width: none; width: 297mm; height: 210mm; aspect-ratio: auto; }
+          .cert-sheet, .cert-sheet * { visibility: visible; }
+          .cert-stage, .cert-stage-inner { transform: none !important; width: auto !important; height: auto !important; }
+          .cert-sheet {
+            position: fixed !important; top: 0 !important; left: 0 !important;
+            width: 297mm !important; height: 210mm !important;
+            box-shadow: none !important; page-break-after: avoid; page-break-inside: avoid;
+          }
           .no-print { display: none !important; }
         }
       `}</style>
+    </div>
+  );
+}
+
+/** Wraps the fixed 1123x794 sheet and uniformly scales it to fit the available width. */
+function ScaledStage({ children }: { children: React.ReactNode }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth;
+      const s = Math.min(1, w / PAGE_W);
+      setScale(s);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={wrapRef} className="cert-stage">
+      <div
+        ref={innerRef}
+        className="cert-stage-inner"
+        style={{ width: PAGE_W * scale, height: PAGE_H * scale }}
+      >
+        <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: PAGE_W, height: PAGE_H }}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Auto-fit hook: shrinks an element's font-size until it fits its parent in both axes. */
+function useAutoFit(maxFontPx: number, minFontPx = 10, deps: any[] = []) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let size = maxFontPx;
+    el.style.fontSize = `${size}px`;
+    el.style.whiteSpace = "normal";
+    el.style.wordBreak = "break-word";
+    const parent = el.parentElement;
+    if (!parent) return;
+    while (
+      size > minFontPx &&
+      (el.scrollWidth > parent.clientWidth || el.scrollHeight > parent.clientHeight + 1)
+    ) {
+      size -= 1;
+      el.style.fontSize = `${size}px`;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return ref;
+}
+
+function FitText({
+  text, max, min = 10, weight = 400, dir, style,
+}: {
+  text: string; max: number; min?: number; weight?: number; dir?: "ltr" | "rtl"; style?: React.CSSProperties;
+}) {
+  const ref = useAutoFit(max, min, [text, max]);
+  return (
+    <div
+      // outer is a clipped box; inner shrinks
+      style={{ width: "100%", overflow: "hidden", ...style }}
+    >
+      <div
+        ref={ref}
+        dir={dir}
+        style={{
+          fontWeight: weight,
+          lineHeight: 1.15,
+          textAlign: dir === "rtl" ? "center" : "center",
+        }}
+      >
+        {text}
+      </div>
     </div>
   );
 }
@@ -139,135 +327,171 @@ function CertificateBody({
       <div className="cert-corner" style={{ bottom: 18, right: 18, borderLeft: 0, borderTop: 0 }} />
 
       {branding?.logoUrl && (
-        <div className="cert-watermark"><img src={branding.logoUrl} alt="" /></div>
+        <div className="cert-watermark"><img src={branding.logoUrl} alt="" crossOrigin="anonymous" /></div>
       )}
 
       <div className="cert-content">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-6">
-          <div className="flex-1 text-left">
-            <div style={{ fontSize: 11, letterSpacing: 2, color: "#8b6914", fontWeight: 600 }}>
-              CERTIFICATE NO.
-            </div>
-            <div style={{ fontFamily: "monospace", fontSize: 13, marginTop: 2 }} data-testid="text-cert-number">
-              {cert.certificateNumber}
+        {/* Header (fixed height so layout never shifts) */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 18, alignItems: "center", height: 78 }}>
+          <div style={{ overflow: "hidden", textAlign: "left" }}>
+            <div style={{ fontSize: 10, letterSpacing: 2, color: "#8b6914", fontWeight: 600 }}>CERTIFICATE NO.</div>
+            <div style={{ height: 22, overflow: "hidden", marginTop: 2 }}>
+              <FitText
+                text={cert.certificateNumber || "—"}
+                max={14}
+                min={9}
+                weight={600}
+                dir="ltr"
+                style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", textAlign: "left" }}
+              />
             </div>
           </div>
-          {branding?.logoUrl && (
-            <img src={branding.logoUrl} alt="logo" style={{ maxHeight: 90, maxWidth: 160, objectFit: "contain" }} data-testid="img-logo" />
-          )}
-          <div className="flex-1 text-right" dir="rtl">
-            <div style={{ fontSize: 11, letterSpacing: 2, color: "#8b6914", fontWeight: 600 }}>
-              رقم الشهادة
-            </div>
-            <div style={{ fontFamily: "monospace", fontSize: 13, marginTop: 2 }}>
-              {cert.certificateNumber}
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            {branding?.logoUrl && (
+              <img
+                src={branding.logoUrl}
+                alt="logo"
+                crossOrigin="anonymous"
+                style={{ maxHeight: 78, maxWidth: 160, objectFit: "contain" }}
+                data-testid="img-logo"
+              />
+            )}
+          </div>
+          <div style={{ overflow: "hidden", textAlign: "right" }} dir="rtl">
+            <div style={{ fontSize: 10, letterSpacing: 2, color: "#8b6914", fontWeight: 600 }}>رقم الشهادة</div>
+            <div style={{ height: 22, overflow: "hidden", marginTop: 2 }}>
+              <FitText
+                text={cert.certificateNumber || "—"}
+                max={14}
+                min={9}
+                weight={600}
+                dir="ltr"
+                style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", textAlign: "right" }}
+              />
             </div>
           </div>
         </div>
 
-        <div style={{ textAlign: "center", marginTop: 18 }}>
-          <div style={{ fontSize: 22, fontWeight: 700, color: "#0f172a" }}>{labName}</div>
-          <div dir="rtl" style={{ fontSize: 18, fontWeight: 700, color: "#0f172a", marginTop: 2 }}>{labNameAr}</div>
+        {/* Lab name */}
+        <div style={{ textAlign: "center", marginTop: 8, height: 56 }}>
+          <div style={{ height: 26, overflow: "hidden" }}>
+            <FitText text={labName} max={20} min={12} weight={700} style={{ color: "#0f172a" }} />
+          </div>
+          <div style={{ height: 24, overflow: "hidden", marginTop: 2 }}>
+            <FitText text={labNameAr} max={18} min={11} weight={700} dir="rtl" style={{ color: "#0f172a" }} />
+          </div>
         </div>
 
         {/* Title */}
-        <div style={{ textAlign: "center", marginTop: 22 }}>
-          <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: 4, color: "#b8860b", fontFamily: "Georgia, serif" }}>
+        <div style={{ textAlign: "center", marginTop: 10 }}>
+          <div style={{ fontSize: 38, fontWeight: 700, letterSpacing: 4, color: "#b8860b", fontFamily: "Georgia, serif" }}>
             CERTIFICATE OF COMPLETION
           </div>
-          <div dir="rtl" style={{ fontSize: 28, fontWeight: 700, color: "#b8860b", marginTop: 4, fontFamily: "Georgia, serif" }}>
+          <div dir="rtl" style={{ fontSize: 24, fontWeight: 700, color: "#b8860b", marginTop: 4 }}>
             شهادة إتمام تدريب
           </div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 10 }}>
-            <span style={{ flex: "0 0 120px", height: 1, background: "#b8860b" }} />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 }}>
+            <span style={{ flex: "0 0 110px", height: 1, background: "#b8860b" }} />
             <span style={{ color: "#b8860b", fontSize: 14 }}>★</span>
-            <span style={{ flex: "0 0 120px", height: 1, background: "#b8860b" }} />
+            <span style={{ flex: "0 0 110px", height: 1, background: "#b8860b" }} />
           </div>
         </div>
 
         {/* Recipient */}
-        <div style={{ textAlign: "center", marginTop: 20 }}>
-          <div style={{ fontSize: 13, color: "#475569", letterSpacing: 1 }}>This is to certify that / تشهد إدارة المختبر بأن</div>
-          <div style={{ fontSize: 38, fontWeight: 700, marginTop: 8, color: "#0f172a", fontFamily: "Georgia, serif" }} data-testid="text-employee-name">
-            {cert.employeeName}
+        <div style={{ textAlign: "center", marginTop: 14 }}>
+          <div style={{ fontSize: 12, color: "#475569", letterSpacing: 1 }}>
+            This is to certify that&nbsp;·&nbsp;<span dir="rtl">تشهد إدارة المختبر بأن</span>
+          </div>
+          <div style={{ height: 50, marginTop: 6, padding: "0 60px" }}>
+            <FitText text={cert.employeeName || ""} max={36} min={16} weight={700} style={{ color: "#0f172a", fontFamily: "Georgia, serif" }} />
           </div>
           {cert.employeeNameAr && (
-            <div dir="rtl" style={{ fontSize: 24, fontWeight: 600, marginTop: 2, color: "#0f172a", fontFamily: "Georgia, serif" }}>
-              {cert.employeeNameAr}
+            <div style={{ height: 32, padding: "0 60px" }}>
+              <FitText text={cert.employeeNameAr} max={24} min={12} weight={700} dir="rtl" style={{ color: "#0f172a" }} />
             </div>
           )}
         </div>
 
         {/* Body */}
-        <div style={{ textAlign: "center", marginTop: 16, fontSize: 14, lineHeight: 1.7, maxWidth: 720, marginLeft: "auto", marginRight: "auto", color: "#334155" }}>
+        <div style={{ textAlign: "center", marginTop: 8, fontSize: 13, lineHeight: 1.6, padding: "0 80px", color: "#334155" }}>
           has successfully completed the training program
-          <div style={{ fontSize: 22, fontWeight: 700, color: "#0f172a", margin: "8px 0" }} data-testid="text-plan-name">
-            “{cert.planName}”
+          <div style={{ height: 30, marginTop: 4 }}>
+            <FitText text={`“${cert.planName || ""}”`} max={20} min={12} weight={700} style={{ color: "#0f172a" }} />
           </div>
           {cert.planNameAr && (
-            <div dir="rtl" style={{ fontSize: 18, fontWeight: 600, color: "#0f172a", marginBottom: 8 }}>
-              «{cert.planNameAr}»
+            <div style={{ height: 26 }}>
+              <FitText text={`«${cert.planNameAr}»`} max={17} min={11} weight={600} dir="rtl" style={{ color: "#0f172a" }} />
             </div>
           )}
           {cert.departmentName && (
-            <div style={{ fontSize: 13, color: "#64748b" }}>
-              Department: <strong>{cert.departmentName}</strong>
+            <div style={{ height: 18, marginTop: 2, fontSize: 12, color: "#64748b" }}>
+              <FitText
+                text={`Department · القسم: ${cert.departmentName}${cert.departmentNameAr ? " / " + cert.departmentNameAr : ""}`}
+                max={12} min={9} weight={600}
+              />
             </div>
           )}
         </div>
 
         {/* Spacer */}
-        <div style={{ flex: 1 }} />
+        <div style={{ flex: 1, minHeight: 0 }} />
 
-        {/* Footer signatures */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24, alignItems: "end", marginTop: 24 }}>
+        {/* Signatures row — fixed height so it can't be pushed off the page */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24, alignItems: "end", height: 110 }}>
           <div style={{ textAlign: "center" }}>
-            <div style={{ minHeight: 64, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+            <div style={{ height: 56, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
               {branding?.signatureUrl && (
-                <img src={branding.signatureUrl} alt="Signature" style={{ maxHeight: 60, maxWidth: 180, objectFit: "contain" }} data-testid="img-signature" />
+                <img src={branding.signatureUrl} alt="Signature" crossOrigin="anonymous"
+                  style={{ maxHeight: 54, maxWidth: 170, objectFit: "contain" }} data-testid="img-signature" />
               )}
             </div>
-            <div style={{ borderTop: "1px solid #475569", marginTop: 6, paddingTop: 6 }}>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{branding?.directorName || cert.approvedBy || "—"}</div>
-              <div style={{ fontSize: 11, color: "#64748b" }}>{branding?.directorTitle || "Lab Director"}</div>
+            <div style={{ borderTop: "1px solid #475569", marginTop: 4, paddingTop: 4 }}>
+              <div style={{ height: 18, overflow: "hidden" }}>
+                <FitText text={branding?.directorName || cert.approvedBy || "—"} max={13} min={9} weight={700} />
+              </div>
+              <div style={{ fontSize: 10, color: "#64748b" }}>{branding?.directorTitle || "Lab Director"}</div>
             </div>
           </div>
 
           <div style={{ textAlign: "center" }}>
-            <div style={{ minHeight: 64, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 8 }}>
-              {qrDataUrl && <img src={qrDataUrl} alt="QR" style={{ width: 70, height: 70 }} data-testid="img-qr" />}
+            <div style={{ height: 70, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 8 }}>
+              {qrDataUrl && <img src={qrDataUrl} alt="QR" style={{ width: 64, height: 64 }} data-testid="img-qr" />}
               {branding?.stampUrl && (
-                <img src={branding.stampUrl} alt="Stamp" style={{ maxHeight: 80, maxWidth: 110, objectFit: "contain", opacity: 0.92 }} data-testid="img-stamp" />
+                <img src={branding.stampUrl} alt="Stamp" crossOrigin="anonymous"
+                  style={{ maxHeight: 70, maxWidth: 100, objectFit: "contain", opacity: 0.92 }} data-testid="img-stamp" />
               )}
             </div>
-            <div style={{ marginTop: 6, fontSize: 10, color: "#64748b" }}>
-              Scan to verify · امسح للتحقق
-            </div>
+            <div style={{ marginTop: 4, fontSize: 10, color: "#64748b" }}>Scan to verify · امسح للتحقق</div>
           </div>
 
           <div style={{ textAlign: "center" }}>
-            <div style={{ minHeight: 64, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-              {/* trainer/QM line */}
-            </div>
-            <div style={{ borderTop: "1px solid #475569", marginTop: 6, paddingTop: 6 }}>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{branding?.qmName || cert.trainerName || "—"}</div>
-              <div style={{ fontSize: 11, color: "#64748b" }}>{branding?.qmTitle || "Quality Manager"}</div>
+            <div style={{ height: 56 }} />
+            <div style={{ borderTop: "1px solid #475569", marginTop: 4, paddingTop: 4 }}>
+              <div style={{ height: 18, overflow: "hidden" }}>
+                <FitText text={branding?.qmName || cert.trainerName || "—"} max={13} min={9} weight={700} />
+              </div>
+              <div style={{ fontSize: 10, color: "#64748b" }}>{branding?.qmTitle || "Quality Manager"}</div>
             </div>
           </div>
         </div>
 
         {/* Dates */}
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, fontSize: 12, color: "#475569", borderTop: "1px solid #e2e8f0", paddingTop: 10 }}>
-          <div>Issued: <strong>{fmt(issued)}</strong></div>
-          {branding?.accreditationText && (
-            <div style={{ textAlign: "center", color: "#8b6914", fontWeight: 600 }}>{branding.accreditationText}</div>
-          )}
-          <div>{expires ? <>Valid until: <strong>{fmt(expires)}</strong></> : "No expiry"}</div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontSize: 11, color: "#475569", borderTop: "1px solid #e2e8f0", paddingTop: 6, gap: 8 }}>
+          <div style={{ flex: "0 0 30%", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+            Issued: <strong>{fmt(issued)}</strong>
+          </div>
+          {branding?.accreditationText ? (
+            <div style={{ flex: "1 1 40%", overflow: "hidden", textAlign: "center", color: "#8b6914", fontWeight: 600, whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+              {branding.accreditationText}
+            </div>
+          ) : <div style={{ flex: "1 1 40%" }} />}
+          <div style={{ flex: "0 0 30%", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", textAlign: "right" }}>
+            {expires ? <>Valid until: <strong>{fmt(expires)}</strong></> : "No expiry"}
+          </div>
         </div>
 
         {branding?.certificateFooter && (
-          <div style={{ textAlign: "center", marginTop: 6, fontSize: 11, color: "#64748b", fontStyle: "italic" }}>
+          <div style={{ height: 16, overflow: "hidden", textAlign: "center", marginTop: 4, fontSize: 10, color: "#64748b", fontStyle: "italic" }}>
             {branding.certificateFooter}
           </div>
         )}
