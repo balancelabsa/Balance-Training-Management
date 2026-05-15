@@ -8,6 +8,26 @@ import QRCode from "qrcode";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { useLanguage } from "@/lib/i18n";
+import { useToast } from "@/hooks/use-toast";
+
+/**
+ * Wait for every <img> inside `node` to finish loading (or error). html2canvas
+ * captures whatever the DOM looks like *now*, so any image still streaming will
+ * render as a blank box in the PDF.
+ */
+async function waitForImages(node: HTMLElement): Promise<void> {
+  const imgs = Array.from(node.querySelectorAll("img"));
+  await Promise.all(
+    imgs.map(
+      (img) =>
+        new Promise<void>((resolve) => {
+          if (img.complete && img.naturalWidth > 0) return resolve();
+          img.addEventListener("load", () => resolve(), { once: true });
+          img.addEventListener("error", () => resolve(), { once: true });
+        }),
+    ),
+  );
+}
 
 type Branding = {
   labName: string | null;
@@ -42,6 +62,7 @@ export default function CertificateView() {
 
   const captureRef = useRef<HTMLDivElement>(null);
   const previewCaptureRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     void fetch("/api/branding", { credentials: "include" })
@@ -58,25 +79,98 @@ export default function CertificateView() {
   const downloadPdf = async (sourceNode: HTMLDivElement | null) => {
     if (!sourceNode || !cert) return;
     setGenerating(true);
+
+    // Render into a fresh, off-screen, UNSCALED clone so html2canvas captures
+    // the certificate at its natural 1123×794 size — never inheriting the
+    // ScaledStage transform (which can clip text). The clone lives in a
+    // fixed-position container far off-screen so it isn't visible.
+    const stage = document.createElement("div");
+    stage.style.cssText = [
+      "position:fixed",
+      "top:0",
+      "left:-99999px",
+      `width:${PAGE_W}px`,
+      `height:${PAGE_H}px`,
+      "background:#fffdf6",
+      "pointer-events:none",
+      "z-index:-1",
+    ].join(";");
+    const clone = sourceNode.cloneNode(true) as HTMLDivElement;
+    // Strip any inherited transforms on the clone itself.
+    clone.style.transform = "none";
+    clone.style.width = `${PAGE_W}px`;
+    clone.style.height = `${PAGE_H}px`;
+    stage.appendChild(clone);
+    document.body.appendChild(stage);
+
     try {
-      const canvas = await html2canvas(sourceNode, {
+      // 1. Wait for ALL embedded webfonts (Noto Sans Arabic, Cairo, Inter, …)
+      //    so Arabic glyphs are shaped before rasterization. Without this the
+      //    canvas often falls back to a non-Arabic font and text disappears.
+      if (document.fonts && typeof document.fonts.ready?.then === "function") {
+        await document.fonts.ready;
+      }
+      // 2. Wait for logo / signature / stamp / QR images to load.
+      await waitForImages(clone);
+      // 3. Small tick to let layout settle after font swap.
+      await new Promise((r) => setTimeout(r, 50));
+
+      const canvas = await html2canvas(clone, {
         scale: 2,
         useCORS: true,
+        allowTaint: false,
         backgroundColor: "#fffdf6",
+        width: PAGE_W,
+        height: PAGE_H,
         windowWidth: PAGE_W,
         windowHeight: PAGE_H,
+        logging: false,
+        imageTimeout: 15000,
       });
-      const imgData = canvas.toDataURL("image/jpeg", 0.95);
-      const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-      // A4 landscape = 297 x 210 mm. Fill the entire page so nothing overflows to a 2nd page.
-      pdf.addImage(imgData, "JPEG", 0, 0, 297, 210, undefined, "FAST");
-      // Defensive: jsPDF starts with one page; we never call addPage. Verify count.
-      if (pdf.getNumberOfPages() !== 1) {
-        // Should never happen, but if it does, drop extra pages.
-        while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
+
+      if (canvas.width < PAGE_W || canvas.height < PAGE_H) {
+        throw new Error("Capture failed: incomplete certificate render");
       }
-      pdf.save(`${cert.certificateNumber || "certificate"}.pdf`);
+
+      // PNG keeps Arabic strokes crisp; JPEG can blur diacritics.
+      const imgData = canvas.toDataURL("image/png");
+
+      const pdf = new jsPDF({
+        orientation: "landscape",
+        unit: "mm",
+        format: "a4",
+        compress: true,
+      });
+      // A4 landscape = 297 × 210 mm. Source aspect (1123:794) ≈ 297:210, so
+      // filling the whole page preserves the layout exactly with no cropping.
+      pdf.addImage(imgData, "PNG", 0, 0, 297, 210, undefined, "FAST");
+
+      // Defensive single-page guarantee.
+      while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
+
+      const blob = pdf.output("blob");
+      // Sanity check: a valid certificate PNG-backed PDF is ≥50KB. Anything
+      // smaller almost always means fonts/images didn't load in time.
+      if (!blob || blob.size < 50_000) {
+        throw new Error("Generated PDF looks empty");
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${cert.certificateNumber || "certificate"}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      toast({
+        title: language === "ar" ? "تعذّر إنشاء PDF" : "PDF generation failed",
+        description: err?.message || (language === "ar" ? "أعد المحاولة" : "Please try again"),
+        variant: "destructive",
+      });
     } finally {
+      stage.remove();
       setGenerating(false);
     }
   };
@@ -193,8 +287,12 @@ export default function CertificateView() {
           position: relative;
           overflow: hidden;
           box-shadow: 0 25px 50px -12px rgba(0,0,0,.25);
-          /* Use system Arabic-capable fonts so RTL shaping works correctly. */
-          font-family: "Segoe UI", "Noto Naskh Arabic", "Tahoma", system-ui, -apple-system, Arial, sans-serif;
+          /* Embedded webfonts that fully support Arabic shaping & ligatures.
+             Loaded from Google Fonts in index.html and awaited via document.fonts.ready
+             before PDF capture so html2canvas rasterizes the same glyphs as preview. */
+          font-family: "Noto Sans Arabic", "Cairo", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          text-rendering: optimizeLegibility;
         }
         .cert-border-outer { position: absolute; inset: 18px; border: 3px double #b8860b; pointer-events: none; }
         .cert-border-inner { position: absolute; inset: 30px; border: 1px solid #b8860b; pointer-events: none; }
