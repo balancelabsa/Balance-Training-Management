@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { BookOpen, Pencil, Trash2 } from "lucide-react";
+import { VersionHistoryDialog, HistoryButton } from "@/components/VersionHistoryDialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -36,6 +37,7 @@ export default function TrainingPlans() {
   const qc = useQueryClient();
   const { data: plans, isLoading } = useListTrainingPlans();
   const [editing, setEditing] = useState<Plan | "new" | null>(null);
+  const [historyId, setHistoryId] = useState<number | null>(null);
   const del = useDeleteTrainingPlan();
 
   const handleDelete = async (plan: Plan) => {
@@ -107,6 +109,7 @@ export default function TrainingPlans() {
                     >
                       <Trash2 className="w-4 h-4 text-destructive" />
                     </Button>
+                    <HistoryButton module="trainingPlans" entityId={plan.id} onOpen={(id) => setHistoryId(id)} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -121,6 +124,12 @@ export default function TrainingPlans() {
           onClose={() => setEditing(null)}
         />
       )}
+      <VersionHistoryDialog
+        open={historyId != null}
+        onClose={() => setHistoryId(null)}
+        module="trainingPlans"
+        entityId={historyId}
+      />
     </div>
   );
 }

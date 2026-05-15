@@ -29,6 +29,7 @@ import {
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
 import { requireRole } from "../middlewares/auth";
+import { requirePerm, PERMISSIONS } from "../lib/permissions";
 import crypto from "node:crypto";
 
 const router: IRouter = Router();
@@ -126,7 +127,7 @@ router.get("/training-videos", async (req, res): Promise<void> => {
   res.json(ListTrainingVideosResponse.parse(enriched));
 });
 
-router.post("/training-videos", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.post("/training-videos", requirePerm(PERMISSIONS.TRAINING_CREATE), async (req, res): Promise<void> => {
   const p = CreateTrainingVideoBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
   const data: any = { ...p.data };
@@ -219,7 +220,7 @@ router.get("/training-videos/:id", async (req, res): Promise<void> => {
   res.json(GetTrainingVideoResponse.parse(detail));
 });
 
-router.patch("/training-videos/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.patch("/training-videos/:id", requirePerm(PERMISSIONS.TRAINING_EDIT), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const p = UpdateTrainingVideoBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
@@ -232,7 +233,7 @@ router.patch("/training-videos/:id", requireRole(...ADMIN_ROLES), async (req, re
   res.json(detail?.video);
 });
 
-router.delete("/training-videos/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.delete("/training-videos/:id", requirePerm(PERMISSIONS.TRAINING_DELETE), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   await db.delete(videoAssignmentsTable).where(eq(videoAssignmentsTable.videoId, id));
   await db.delete(trainingVideosTable).where(eq(trainingVideosTable.id, id));
@@ -240,7 +241,7 @@ router.delete("/training-videos/:id", requireRole(...ADMIN_ROLES), async (req, r
   res.status(204).end();
 });
 
-router.post("/training-videos/:id/assign", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.post("/training-videos/:id/assign", requirePerm(PERMISSIONS.TRAINING_ASSIGN), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const p = AssignTrainingVideoBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
@@ -448,7 +449,7 @@ router.post("/video-assignments/:id/submit-exam", async (req, res): Promise<void
   res.json(out);
 });
 
-router.post("/video-assignments/:id/remind", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.post("/video-assignments/:id/remind", requirePerm(PERMISSIONS.TRAINING_ASSIGN), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const [a] = await db.select().from(videoAssignmentsTable).where(eq(videoAssignmentsTable.id, id));
   if (!a) { res.status(404).json({ error: "Not found" }); return; }
@@ -467,7 +468,7 @@ router.post("/video-assignments/:id/remind", requireRole(...ADMIN_ROLES), async 
   res.json(out);
 });
 
-router.post("/video-assignments/:id/extend-due", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.post("/video-assignments/:id/extend-due", requirePerm(PERMISSIONS.TRAINING_EDIT), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const p = ExtendVideoAssignmentDueBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
@@ -478,7 +479,7 @@ router.post("/video-assignments/:id/extend-due", requireRole(...ADMIN_ROLES), as
   res.json(out);
 });
 
-router.post("/video-assignments/:id/reassign", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.post("/video-assignments/:id/reassign", requirePerm(PERMISSIONS.TRAINING_ASSIGN), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   await db.update(videoAssignmentsTable).set({
     viewStatus: "NotStarted",

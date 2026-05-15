@@ -22,4 +22,47 @@ router.get("/audit-logs", requirePerm(PERMISSIONS.AUDIT_VIEW), async (req, res):
   res.json(ListAuditLogsResponse.parse(rows));
 });
 
+// Per-record version history. Restricted to users holding AUDIT_VIEW (same
+// gate as the global /audit-logs listing) so the timeline cannot be used as
+// an IDOR-style data-exfiltration surface across modules. Module name is
+// validated against an explicit allowlist of known modules.
+const HISTORY_MODULE_ALLOWLIST = new Set<string>([
+  "trainingPlans",
+  "trainingSessions",
+  "employees",
+  "departments",
+  "branches",
+  "jobTitles",
+  "videos",
+  "exams",
+  "competencies",
+  "knowledgeAssets",
+  "onboardingTemplates",
+  "sops",
+  "users",
+  "settings",
+  "certificates",
+]);
+
+router.get(
+  "/audit-logs/entity/:module/:id",
+  requirePerm(PERMISSIONS.AUDIT_VIEW),
+  async (req, res): Promise<void> => {
+    const moduleQ = String(req.params.module);
+    const entityId = Number(req.params.id);
+    if (!Number.isFinite(entityId)) { res.status(400).json({ error: "Bad id" }); return; }
+    if (!HISTORY_MODULE_ALLOWLIST.has(moduleQ)) {
+      res.status(400).json({ error: "Unsupported module" });
+      return;
+    }
+    const rows = await db
+      .select()
+      .from(auditLogsTable)
+      .where(and(eq(auditLogsTable.module, moduleQ), eq(auditLogsTable.entityId, entityId)))
+      .orderBy(desc(auditLogsTable.createdAt))
+      .limit(200);
+    res.json(rows);
+  },
+);
+
 export default router;

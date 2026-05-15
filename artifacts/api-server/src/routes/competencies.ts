@@ -8,6 +8,7 @@ import {
   UpdateCompetencyBody,
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
+import { requirePerm, PERMISSIONS } from "../lib/permissions";
 
 const router: IRouter = Router();
 
@@ -46,7 +47,7 @@ router.get("/competencies", async (req, res): Promise<void> => {
   res.json(ListCompetenciesResponse.parse(rows));
 });
 
-router.post("/competencies", async (req, res): Promise<void> => {
+router.post("/competencies", requirePerm(PERMISSIONS.TRAINING_CREATE), async (req, res): Promise<void> => {
   const p = CreateCompetencyBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
   const [row] = await db.insert(competenciesTable).values({
@@ -73,20 +74,28 @@ router.get("/competencies/:id", async (req, res): Promise<void> => {
   res.json(GetCompetencyResponse.parse(row));
 });
 
-router.patch("/competencies/:id", async (req, res): Promise<void> => {
+router.patch("/competencies/:id", requirePerm(PERMISSIONS.TRAINING_EDIT), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const p = UpdateCompetencyBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
+  const [existing] = await db.select().from(competenciesTable).where(eq(competenciesTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  // Approved assessments are protected; an edit reason is mandatory.
+  const isProtected = existing.status === "Approved";
+  const reason = typeof (req.body as any)?.editReason === "string" ? (req.body as any).editReason.trim() : "";
+  if (isProtected && reason.length < 5) {
+    res.status(400).json({ error: "editReasonRequired", message: "An edit reason (5+ chars) is required for approved competencies." });
+    return;
+  }
   const cleaned: any = Object.fromEntries(
     Object.entries(p.data).filter(([, v]) => v !== null && v !== undefined),
   );
   const [row] = await db.update(competenciesTable).set(cleaned).where(eq(competenciesTable.id, id)).returning();
-  if (!row) { res.status(404).json({ error: "Not found" }); return; }
-  await audit(req, "competencies", "update", id, null, row);
+  await audit(req, "competencies", "update", id, existing, row);
   res.json(await fetchCompetency(id));
 });
 
-router.post("/competencies/:id/approve", async (req, res): Promise<void> => {
+router.post("/competencies/:id/approve", requirePerm(PERMISSIONS.TRAINING_EDIT), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const [row] = await db.update(competenciesTable).set({ status: "Approved" }).where(eq(competenciesTable.id, id)).returning();
   if (!row) { res.status(404).json({ error: "Not found" }); return; }

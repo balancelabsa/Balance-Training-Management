@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useT, useLanguage } from "@/lib/i18n";
 import { useStatusLabel } from "@/lib/translations";
 import { pickName, useDisplayName } from "@/lib/display";
+import { VersionHistoryDialog, HistoryButton } from "@/components/VersionHistoryDialog";
 
 export default function Employees() {
   const t = useT();
@@ -38,6 +39,7 @@ export default function Employees() {
   const { data: employees, isLoading } = useListEmployees();
   const [open, setOpen] = useState(false);
   const [accountFor, setAccountFor] = useState<number | null>(null);
+  const [historyId, setHistoryId] = useState<number | null>(null);
 
   return (
     <div className="space-y-6">
@@ -78,9 +80,12 @@ export default function Employees() {
                     <Badge variant={emp.status === "ACTIVE" || emp.status === "Active" ? "default" : "secondary"}>{statusLabel(emp.status)}</Badge>
                   </TableCell>
                   <TableCell className="text-end">
-                    <Button size="sm" variant="outline" onClick={() => setAccountFor(emp.id)} data-testid={`button-account-${emp.id}`}>
-                      {t("employees.account.button")}
-                    </Button>
+                    <div className="inline-flex items-center gap-1">
+                      <Button size="sm" variant="outline" onClick={() => setAccountFor(emp.id)} data-testid={`button-account-${emp.id}`}>
+                        {t("employees.account.button")}
+                      </Button>
+                      <HistoryButton module="employees" entityId={emp.id} onOpen={setHistoryId} />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -91,6 +96,12 @@ export default function Employees() {
 
       {open && <EmployeeDialog onClose={() => setOpen(false)} />}
       {accountFor !== null && <AccountDialog employeeId={accountFor} onClose={() => setAccountFor(null)} />}
+      <VersionHistoryDialog
+        open={historyId != null}
+        onClose={() => setHistoryId(null)}
+        module="employees"
+        entityId={historyId}
+      />
     </div>
   );
 }

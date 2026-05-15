@@ -175,7 +175,28 @@ router.post("/onboarding-templates", requireRole(...ADMIN_ROLES), async (req, re
     departmentId: b.departmentId || null, jobTitleId: b.jobTitleId || null,
     items: b.items ?? [], active: b.active ?? true,
   }).returning();
-  await audit(req, "onboarding", "create-template", row.id, null, row);
+  await audit(req, "onboardingTemplates", "create", row.id, null, row);
+  res.json(row);
+});
+
+router.patch("/onboarding-templates/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const [existing] = await db.select().from(onboardingTemplatesTable).where(eq(onboardingTemplatesTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  const b = req.body ?? {};
+  const update: Record<string, unknown> = {};
+  for (const k of ["nameEn", "nameAr", "departmentId", "jobTitleId", "items", "active"] as const) {
+    if (k in b) update[k] = (b as any)[k];
+  }
+  // Templates with at least one running onboarding are "in use" — require a reason.
+  const inUse = await db.select({ id: employeeOnboardingTable.id }).from(employeeOnboardingTable).where(eq(employeeOnboardingTable.templateId, id)).limit(1);
+  const reason = typeof b.editReason === "string" ? b.editReason.trim() : "";
+  if (inUse.length > 0 && reason.length < 5) {
+    res.status(400).json({ error: "editReasonRequired", message: "An edit reason (5+ chars) is required for templates that are in use." });
+    return;
+  }
+  const [row] = await db.update(onboardingTemplatesTable).set(update).where(eq(onboardingTemplatesTable.id, id)).returning();
+  await audit(req, "onboardingTemplates", "update", id, existing, row);
   res.json(row);
 });
 
@@ -599,7 +620,31 @@ router.post("/knowledge-assets", requireRole(...ADMIN_ROLES), async (req, res): 
     examRequired: b.examRequired ?? false,
     linkedPlanIds: b.linkedPlanIds ?? [],
   }).returning();
-  await audit(req, "knowledge", "create", row.id, null, row);
+  await audit(req, "knowledgeAssets", "create", row.id, null, row);
+  res.json(row);
+});
+
+router.patch("/knowledge-assets/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const [existing] = await db.select().from(knowledgeAssetsTable).where(eq(knowledgeAssetsTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  const b = req.body ?? {};
+  const ALLOWED = [
+    "titleEn", "titleAr", "assetType", "version", "departmentId", "jobTitleIds",
+    "approvedDate", "effectiveDate", "nextReviewDate", "ownerName", "status",
+    "fileUrl", "isMandatory", "signatureRequired", "examRequired", "linkedPlanIds",
+  ] as const;
+  const update: Record<string, unknown> = {};
+  for (const k of ALLOWED) if (k in b) update[k] = (b as any)[k];
+  // Published assets are protected — require an edit reason.
+  const isProtected = existing.status === "Published" || existing.status === "Active";
+  const reason = typeof b.editReason === "string" ? b.editReason.trim() : "";
+  if (isProtected && reason.length < 5) {
+    res.status(400).json({ error: "editReasonRequired", message: "An edit reason (5+ chars) is required for published assets." });
+    return;
+  }
+  const [row] = await db.update(knowledgeAssetsTable).set(update).where(eq(knowledgeAssetsTable.id, id)).returning();
+  await audit(req, "knowledgeAssets", "update", id, existing, row);
   res.json(row);
 });
 

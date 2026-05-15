@@ -15,6 +15,7 @@ import {
   ListExamAttemptsResponse,
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
+import { requirePerm, PERMISSIONS } from "../lib/permissions";
 
 const router: IRouter = Router();
 
@@ -38,7 +39,7 @@ router.get("/exams", async (_req, res): Promise<void> => {
   res.json(ListExamsResponse.parse(rows.map((r) => ({ ...r, passingScore: Number(r.passingScore) }))));
 });
 
-router.post("/exams", async (req, res): Promise<void> => {
+router.post("/exams", requirePerm(PERMISSIONS.EXAMS_CREATE), async (req, res): Promise<void> => {
   const p = CreateExamBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
   const questions = p.data.questions.map((q, i) => ({ id: i + 1, ...q }));
@@ -81,6 +82,52 @@ router.get("/exams/:id", async (req, res): Promise<void> => {
       correctIndex: q.correctIndex,
     })),
   }));
+});
+
+// PATCH /exams/:id — edit exam metadata and/or questions. Edits do NOT touch
+// existing exam_attempts (historical scores are preserved).
+router.patch("/exams/:id", requirePerm(PERMISSIONS.EXAMS_EDIT), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const [existing] = await db.select().from(examsTable).where(eq(examsTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  // Once an exam has any recorded attempts it is "live" — require a documented reason.
+  const hasAttempts = await db.select({ id: examAttemptsTable.id }).from(examAttemptsTable).where(eq(examAttemptsTable.examId, id)).limit(1);
+  const reason = typeof (req.body as any)?.editReason === "string" ? (req.body as any).editReason.trim() : "";
+  if (hasAttempts.length > 0 && reason.length < 5) {
+    res.status(400).json({ error: "editReasonRequired", message: "An edit reason (5+ chars) is required for exams that have attempts." });
+    return;
+  }
+  const ALLOWED = ["title", "durationMinutes", "passingScore", "attemptsAllowed", "questions"] as const;
+  const update: Record<string, any> = {};
+  for (const k of ALLOWED) {
+    if (k in (req.body ?? {})) {
+      let v = (req.body as any)[k];
+      if (k === "passingScore" && typeof v === "number") v = String(v);
+      if (k === "questions" && Array.isArray(v)) {
+        v = v.map((q: any, i: number) => ({ id: q.id ?? i + 1, ...q }));
+      }
+      update[k] = v;
+    }
+  }
+  if (Object.keys(update).length === 0) { res.status(400).json({ error: "No editable fields provided" }); return; }
+  const [row] = await db.update(examsTable).set(update).where(eq(examsTable.id, id)).returning();
+  await audit(req, "exams", "update", id, existing, row);
+  res.json({ ...row, passingScore: Number(row.passingScore) });
+});
+
+router.delete("/exams/:id", requirePerm(PERMISSIONS.EXAMS_EDIT), async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const [existing] = await db.select().from(examsTable).where(eq(examsTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
+  // Block deletion if there are recorded attempts — preserve historical results.
+  const attempts = await db.select({ id: examAttemptsTable.id }).from(examAttemptsTable).where(eq(examAttemptsTable.examId, id)).limit(1);
+  if (attempts.length > 0) {
+    res.status(409).json({ error: "Exam has attempts; cannot delete. Edit or unlink instead." });
+    return;
+  }
+  await db.delete(examsTable).where(eq(examsTable.id, id));
+  await audit(req, "exams", "delete", id, existing, null);
+  res.status(204).end();
 });
 
 router.post("/exams/:id/submit", async (req, res): Promise<void> => {

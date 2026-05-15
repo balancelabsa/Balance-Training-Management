@@ -29,7 +29,7 @@ import {
 import { audit } from "../lib/audit";
 import { hashPassword } from "../lib/auth";
 import { requireRole } from "../middlewares/auth";
-import { resolveEmployeeScopeFilter } from "../lib/permissions";
+import { resolveEmployeeScopeFilter, requirePerm, PERMISSIONS } from "../lib/permissions";
 import { inArray } from "drizzle-orm";
 
 const ADMIN_ROLES = ["Super Admin", "Quality Manager"];
@@ -104,7 +104,7 @@ router.get("/employees", async (req, res): Promise<void> => {
   res.json(ListEmployeesResponse.parse(rows));
 });
 
-router.post("/employees", async (req, res): Promise<void> => {
+router.post("/employees", requirePerm(PERMISSIONS.EMPLOYEES_CREATE), async (req, res): Promise<void> => {
   const p = CreateEmployeeBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
   const [row] = await db.insert(employeesTable).values(p.data as any).returning();
@@ -120,7 +120,7 @@ router.get("/employees/:id", async (req, res): Promise<void> => {
   res.json(GetEmployeeResponse.parse(emp));
 });
 
-router.patch("/employees/:id", async (req, res): Promise<void> => {
+router.patch("/employees/:id", requirePerm(PERMISSIONS.EMPLOYEES_EDIT), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const p = UpdateEmployeeBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
@@ -133,7 +133,7 @@ router.patch("/employees/:id", async (req, res): Promise<void> => {
   res.json(await fetchEmployee(id));
 });
 
-router.delete("/employees/:id", async (req, res): Promise<void> => {
+router.delete("/employees/:id", requirePerm(PERMISSIONS.EMPLOYEES_DELETE), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   await db.delete(employeesTable).where(eq(employeesTable.id, id));
   await audit(req, "employees", "delete", id);

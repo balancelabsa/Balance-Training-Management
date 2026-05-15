@@ -9,6 +9,7 @@ import {
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
 import { requireRole } from "../middlewares/auth";
+import { requirePerm, PERMISSIONS } from "../lib/permissions";
 
 const ADMIN_ROLES = ["Super Admin"];
 
@@ -19,7 +20,7 @@ router.get("/branches", async (_req, res): Promise<void> => {
   res.json(ListBranchesResponse.parse(rows));
 });
 
-router.post("/branches", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.post("/branches", requirePerm(PERMISSIONS.EMPLOYEES_EDIT), async (req, res): Promise<void> => {
   const p = CreateBranchBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
   const [row] = await db.insert(branchesTable).values(p.data).returning();
@@ -27,7 +28,7 @@ router.post("/branches", requireRole(...ADMIN_ROLES), async (req, res): Promise<
   res.status(201).json(row);
 });
 
-router.patch("/branches/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.patch("/branches/:id", requirePerm(PERMISSIONS.EMPLOYEES_EDIT), async (req, res): Promise<void> => {
   const params = UpdateBranchParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   const p = CreateBranchBody.safeParse(req.body);
@@ -38,7 +39,7 @@ router.patch("/branches/:id", requireRole(...ADMIN_ROLES), async (req, res): Pro
   res.json(row);
 });
 
-router.delete("/branches/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.delete("/branches/:id", requirePerm(PERMISSIONS.EMPLOYEES_EDIT), async (req, res): Promise<void> => {
   const params = DeleteBranchParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   await db.delete(branchesTable).where(eq(branchesTable.id, params.data.id));

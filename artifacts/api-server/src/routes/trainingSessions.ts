@@ -15,6 +15,7 @@ import {
   RecordAttendanceBody,
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
+import { requirePerm, PERMISSIONS } from "../lib/permissions";
 
 const router: IRouter = Router();
 
@@ -41,7 +42,7 @@ router.get("/training-sessions", async (req, res): Promise<void> => {
   res.json(ListTrainingSessionsResponse.parse(rows));
 });
 
-router.post("/training-sessions", async (req, res): Promise<void> => {
+router.post("/training-sessions", requirePerm(PERMISSIONS.TRAINING_CREATE), async (req, res): Promise<void> => {
   const p = CreateTrainingSessionBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
   const [row] = await db.insert(trainingSessionsTable).values({
@@ -68,21 +69,28 @@ router.get("/training-sessions/:id", async (req, res): Promise<void> => {
   res.json(GetTrainingSessionResponse.parse({ session, attendance }));
 });
 
-router.patch("/training-sessions/:id", async (req, res): Promise<void> => {
+router.patch("/training-sessions/:id", requirePerm(PERMISSIONS.TRAINING_EDIT), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const p = UpdateTrainingSessionBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
+  const [existing] = await db.select().from(trainingSessionsTable).where(eq(trainingSessionsTable.id, id));
+  if (!existing) { res.status(404).json({ error: "Not found" }); return; }
   const cleaned: any = Object.fromEntries(
     Object.entries(p.data).filter(([, v]) => v !== null && v !== undefined),
   );
   if (cleaned.sessionDate) cleaned.sessionDate = new Date(cleaned.sessionDate);
+  const isProtected = existing.status === "Completed";
+  const reason = typeof (req.body as any)?.editReason === "string" ? (req.body as any).editReason.trim() : "";
+  if (isProtected && reason.length < 5) {
+    res.status(400).json({ error: "editReasonRequired", message: "An edit reason (5+ chars) is required for completed sessions." });
+    return;
+  }
   const [row] = await db.update(trainingSessionsTable).set(cleaned).where(eq(trainingSessionsTable.id, id)).returning();
-  if (!row) { res.status(404).json({ error: "Not found" }); return; }
-  await audit(req, "trainingSessions", "update", id, null, row);
+  await audit(req, "trainingSessions", "update", id, existing, row);
   res.json(await fetchSession(id));
 });
 
-router.post("/training-sessions/:id/attendance", async (req, res): Promise<void> => {
+router.post("/training-sessions/:id/attendance", requirePerm(PERMISSIONS.TRAINING_EDIT), async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const p = RecordAttendanceBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }

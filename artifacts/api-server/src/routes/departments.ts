@@ -11,6 +11,7 @@ import {
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
 import { requireRole } from "../middlewares/auth";
+import { requirePerm, PERMISSIONS } from "../lib/permissions";
 
 const ADMIN_ROLES = ["Super Admin"];
 
@@ -21,7 +22,7 @@ router.get("/departments", async (_req, res): Promise<void> => {
   res.json(ListDepartmentsResponse.parse(rows));
 });
 
-router.post("/departments", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.post("/departments", requirePerm(PERMISSIONS.EMPLOYEES_EDIT), async (req, res): Promise<void> => {
   const p = CreateDepartmentBody.safeParse(req.body);
   if (!p.success) { res.status(400).json({ error: p.error.message }); return; }
   const [row] = await db.insert(departmentsTable).values(p.data).returning();
@@ -29,7 +30,7 @@ router.post("/departments", requireRole(...ADMIN_ROLES), async (req, res): Promi
   res.status(201).json(row);
 });
 
-router.patch("/departments/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.patch("/departments/:id", requirePerm(PERMISSIONS.EMPLOYEES_EDIT), async (req, res): Promise<void> => {
   const params = UpdateDepartmentParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   const p = UpdateDepartmentBody.safeParse(req.body);
@@ -40,7 +41,7 @@ router.patch("/departments/:id", requireRole(...ADMIN_ROLES), async (req, res): 
   res.json(UpdateDepartmentResponse.parse(row));
 });
 
-router.delete("/departments/:id", requireRole(...ADMIN_ROLES), async (req, res): Promise<void> => {
+router.delete("/departments/:id", requirePerm(PERMISSIONS.EMPLOYEES_EDIT), async (req, res): Promise<void> => {
   const params = DeleteDepartmentParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   await db.delete(departmentsTable).where(eq(departmentsTable.id, params.data.id));
